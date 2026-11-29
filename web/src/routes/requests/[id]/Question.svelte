@@ -25,25 +25,14 @@
   const answering = new Submission();
   const declining = new Submission();
 
-  const outcome = $derived.by(() => {
-    const o = q.outcome;
-    if (!o) {
-      return null;
-    }
-    switch (o.kind) {
-      case "answered":
-        return { text: `Answered by ${o.by} via ${o.via} (${o.assurance})`, at: o.at };
-      case "declined":
-        return { text: `Declined by ${o.by} via ${o.via} (${o.assurance})`, at: o.at };
-      case "expired":
-        return { text: "No answer: it expired", at: o.at };
-      case "withdrawn":
-        return { text: "Withdrawn by the asker", at: o.at };
-    }
-  });
+  /** Who answered or declined; expiring or being withdrawn is the header's to say. */
+  const response = $derived(
+    q.outcome?.kind === "answered" || q.outcome?.kind === "declined" ? q.outcome : null,
+  );
 
+  const row = style("grid grid-cols-[5.5rem_1fr] items-baseline gap-3");
   const dt = style("text-muted text-xs font-medium");
-  const dd = style("mt-0.5 text-foreground text-sm wrap-break-word");
+  const dd = style("min-w-0 text-foreground text-sm wrap-break-word");
 </script>
 
 <div {...style("grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start")}>
@@ -371,61 +360,77 @@
     {/if}
   </div>
 
-  <aside {...style("p-5 bg-surface rounded-panel border border-border lg:sticky lg:top-20")}>
-    <h2 {...style(heading)}>Details</h2>
-    <dl {...style("divide-y divide-border/60")}>
-      {#if outcome}
-        <div {...style("py-2.5 first:pt-0 last:pb-0")}>
-          <dt {...style(dt)}>Outcome</dt>
-          <dd {...style(dd)}>
-            {outcome.text}
-            <span {...style("block text-muted text-xs")}><Time at={outcome.at} /></span>
-          </dd>
-        </div>
-      {/if}
-      {#if q.note}
-        <div {...style("py-2.5 first:pt-0 last:pb-0")}>
-          <dt {...style(dt)}>Note</dt>
-          <dd {...style(dd)}>{q.note}</dd>
-        </div>
-      {/if}
-      {#if q.pending_until}
-        <div {...style("py-2.5 first:pt-0 last:pb-0")}>
-          <dt {...style(dt)}>Answer by</dt>
-          <dd {...style(dd)}>
-            <Time at={q.pending_until} />
-            <span {...style("block text-muted text-xs")}
-              ><Time at={q.pending_until} mode="relative" /></span
-            >
-          </dd>
-        </div>
-      {/if}
-      <div {...style("py-2.5 first:pt-0 last:pb-0")}>
-        <dt {...style(dt)}>Asked</dt>
-        <dd {...style(dd)}><Time at={q.created_at} /></dd>
-      </div>
-      <div {...style("py-2.5 first:pt-0 last:pb-0")}>
-        <dt {...style(dt)}>Policy</dt>
-        <dd {...style(dd)}><code {...style("font-mono text-xs")}>{q.policy}</code></dd>
-      </div>
-      <div {...style("py-2.5 first:pt-0 last:pb-0")}>
-        <dt {...style(dt)}>Responders</dt>
-        <dd {...style(dd)}>
-          <span {...style("flex mt-1 flex-wrap gap-1")}>
-            {#each q.responders as r (r)}
-              <code
-                {...style(
-                  "px-1.5 py-0.5 font-mono text-xs bg-surface-subtle rounded border border-border/70",
-                )}>{r}</code
-              >
-            {/each}
+  <aside {...style("flex flex-col gap-4 lg:sticky lg:top-20")}>
+    {#if response}
+      <Card title="Response">
+        <div {...style("flex gap-3")}>
+          <span
+            aria-hidden="true"
+            data-kind={response.kind}
+            {...style("flex size-7 shrink-0 items-center justify-center rounded-full", {
+              "data-[kind=answered]:": "text-good bg-good-soft",
+              "data-[kind=declined]:": "text-bad bg-bad-soft",
+            })}
+          >
+            <span
+              data-kind={response.kind}
+              {...style("icon-sm", {
+                "data-[kind=answered]:": "icon-lucide--check",
+                "data-[kind=declined]:": "icon-lucide--x",
+              })}
+            ></span>
           </span>
-        </dd>
-      </div>
-      <div {...style("py-2.5 first:pt-0 last:pb-0")}>
-        <dt {...style(dt)}>Answering needs</dt>
-        <dd {...style(dd)}><code {...style("font-mono text-xs")}>{q.min_assurance}</code></dd>
-      </div>
-    </dl>
+          <div {...style("min-w-0 flex-1")}>
+            <p {...style("text-foreground text-sm")}>
+              <span {...style("font-semibold")}>{response.by}</span>
+              {response.kind}
+            </p>
+            <p {...style("mt-0.5 text-muted text-xs")}>
+              <Time at={response.at} mode="short" /> · via {response.via} · {response.assurance}
+            </p>
+            {#if q.note}
+              <p
+                {...style(
+                  "mt-2 pl-3 text-foreground-secondary text-sm leading-relaxed border-border-strong border-l-2",
+                )}
+              >
+                {q.note}
+              </p>
+            {/if}
+          </div>
+        </div>
+      </Card>
+    {/if}
+
+    <Card title="Request">
+      <dl {...style("flex flex-col gap-3")}>
+        <div {...style(row)}>
+          <dt {...style(dt)}>Requires</dt>
+          <dd {...style(dd)}>1 answer at {q.min_assurance}</dd>
+        </div>
+        {#if q.responders.length > 0}
+          <div {...style(row)}>
+            <dt {...style(dt)}>Responders</dt>
+            <dd {...style("flex min-w-0 flex-wrap gap-1")}>
+              {#each q.responders as r (r)}
+                <code
+                  {...style(
+                    "px-1.5 py-0.5 font-mono text-foreground text-xs bg-surface-subtle rounded border border-border/70",
+                  )}>{r}</code
+                >
+              {/each}
+            </dd>
+          </div>
+        {/if}
+        <div {...style(row)}>
+          <dt {...style(dt)}>Policy</dt>
+          <dd {...style(dd)}><code {...style("font-mono text-xs")}>{q.policy}</code></dd>
+        </div>
+        <div {...style(row)}>
+          <dt {...style(dt)}>Asked</dt>
+          <dd {...style(dd)}><Time at={q.created_at} /></dd>
+        </div>
+      </dl>
+    </Card>
   </aside>
 </div>
