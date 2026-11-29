@@ -5,6 +5,7 @@
   import Banner from "#lib/components/Banner.svelte";
   import Button from "#lib/components/Button.svelte";
   import Card from "#lib/components/Card.svelte";
+  import ConfirmButton from "#lib/components/ConfirmButton.svelte";
   import PageHeader from "#lib/components/PageHeader.svelte";
   import Time from "#lib/components/Time.svelte";
   import { controlSm, heading } from "#lib/styles.ts";
@@ -161,30 +162,28 @@ member = ["person:alice"]`;
                       aria-label="Reason for suspending {a.id}"
                       {...style(controlSm)}
                     />
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      name="action"
-                      value="suspend"
-                      disabled={acting.busy}
-                      data-confirm="Suspend {a.id}? It takes effect at once."
-                    >
+                    <ConfirmButton size="sm" name="action" value="suspend" disabled={acting.busy}>
                       Suspend
-                    </Button>
+                      {#snippet message()}
+                        Suspend <strong>{a.id}</strong>? It takes effect at once.
+                      {/snippet}
+                    </ConfirmButton>
                   {/if}
                   <div {...style("flex w-32 shrink-0 justify-end")}>
                     {#if a.kind === "person"}
-                      <Button
+                      <ConfirmButton
                         variant="ghost"
                         size="sm"
                         name="action"
                         value="revoke-approved-by"
                         disabled={acting.busy}
                         title="Revoke every active approval {a.id} gave"
-                        data-confirm="Revoke every active approval {a.id} gave?"
                       >
                         Revoke approvals
-                      </Button>
+                        {#snippet message()}
+                          Revoke every active approval <strong>{a.id}</strong> gave?
+                        {/snippet}
+                      </ConfirmButton>
                     {/if}
                   </div>
                 </form>
@@ -281,16 +280,18 @@ member = ["person:alice"]`;
                   <form method="POST" use:enhance={acting.enhance}>
                     <input type="hidden" name="channel" value={l.channel} />
                     <input type="hidden" name="external_id" value={l.external_id} />
-                    <Button
+                    <ConfirmButton
                       variant="ghost"
                       size="sm"
                       name="action"
                       value="unlink"
                       disabled={acting.busy}
-                      data-confirm="Unlink this {l.channel} account from {l.person}?"
                     >
                       Unlink
-                    </Button>
+                      {#snippet message()}
+                        Unlink this {l.channel} account from <strong>{l.person}</strong>?
+                      {/snippet}
+                    </ConfirmButton>
                   </form>
                 </td>
               {/if}

@@ -7,20 +7,15 @@ function draftKey(form: HTMLFormElement): string {
 }
 
 /**
- * A form's submission state for `use:enhance`. Asks first when the clicked
- * button has `data-confirm`, keeps what was typed after a failure, and
- * leaves the app for sign-in, which countersignd serves itself. What was
- * typed survives that trip when the form also has `use:submission.keep`.
+ * A form's submission state for `use:enhance`. Keeps what was typed after
+ * a failure, and leaves the app for sign-in, which countersignd serves
+ * itself. What was typed survives that trip when the form also has
+ * `use:submission.keep`. To ask first, submit with a `ConfirmButton`.
  */
 export class Submission {
   busy = $state(false);
 
-  enhance: SubmitFunction = ({ formElement, submitter, cancel }) => {
-    const question = submitter instanceof HTMLElement ? submitter.dataset.confirm : undefined;
-    if (question && !confirm(question)) {
-      cancel();
-      return;
-    }
+  enhance: SubmitFunction = ({ formElement }) => {
     this.busy = true;
     return async ({ result, update }) => {
       if (result.type === "redirect" && result.location.startsWith("/login")) {

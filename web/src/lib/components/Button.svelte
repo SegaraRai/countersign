@@ -14,7 +14,8 @@
     formaction?: string;
     title?: string;
     "aria-label"?: string;
-    "data-confirm"?: string;
+    commandfor?: string;
+    command?: "show-modal" | "close" | "request-close";
     onclick?: (event: MouseEvent) => void;
     children: Snippet;
   }

@@ -5,6 +5,7 @@
   import Banner from "#lib/components/Banner.svelte";
   import Button from "#lib/components/Button.svelte";
   import Card from "#lib/components/Card.svelte";
+  import ConfirmButton from "#lib/components/ConfirmButton.svelte";
   import Details from "#lib/components/Details.svelte";
   import Field from "#lib/components/Field.svelte";
   import Grant from "#lib/components/Grant.svelte";
@@ -242,10 +243,13 @@
           <div {...style("mb-3")}><Banner>{failure.error}</Banner></div>
         {/if}
         <form method="POST" action="?/revoke" use:enhance={revoking.enhance}>
-          <Button variant="danger" disabled={revoking.busy} data-confirm="Revoke this access now?">
+          <ConfirmButton disabled={revoking.busy}>
             <span aria-hidden="true" {...style("icon-sm icon-lucide--ban")}></span>
             Revoke access now
-          </Button>
+            {#snippet message()}
+              Revoke this access now? It ends at once, before it would expire.
+            {/snippet}
+          </ConfirmButton>
         </form>
       </section>
     {:else if item.cannot_decide}
