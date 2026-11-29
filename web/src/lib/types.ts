@@ -218,10 +218,26 @@ export interface LinkCode {
   expires: string;
 }
 
+/** What happened when signing in or out; the page says what it means. */
+export type NoticeKind =
+  | "signed-out"
+  | "sign-out-refused"
+  | "no-idp"
+  | "idp-unreachable"
+  | "sign-in-expired"
+  | "sign-in-refused"
+  | "sign-in-incomplete"
+  | "sign-in-unverified"
+  | "unknown-identity"
+  | "no-role";
+
+/** What signing in or out left for `/notice` to show. */
 export interface Notice {
-  heading: string;
-  body: string;
+  kind: NoticeKind;
+  /** What the identity provider said, or the identity to add. */
   detail?: string;
+  /** Where the main button goes; home when absent. */
+  retry?: string;
 }
 
 /** A browser subscribed to Web Push (`/devices`). */

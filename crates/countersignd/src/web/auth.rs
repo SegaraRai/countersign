@@ -14,10 +14,10 @@ use tracing::{info, warn};
 use countersign_core::{IdpSnapshot, Purpose};
 
 use super::session::{
-    LOGIN_COOKIE, LOGIN_TTL, LoginData, SESSION_COOKIE, SessionData, cookie, current_session, random_token, removal,
-    safe_next, same,
+    LOGIN_COOKIE, LOGIN_TTL, LoginData, SESSION_COOKIE, SessionData, cookie, current_session, login_url, random_token,
+    removal, safe_next, same,
 };
-use super::{AppState, notice};
+use super::{AppState, Notice, NoticeKind, notice};
 
 #[derive(Debug, Deserialize)]
 pub(super) struct LoginQuery {
@@ -25,9 +25,9 @@ pub(super) struct LoginQuery {
     fresh: Option<String>,
 }
 
-async fn no_idp(state: &AppState) -> Response {
-    notice(state, StatusCode::SERVICE_UNAVAILABLE, "Sign-in unavailable", "No identity provider is configured.", None)
-        .await
+fn no_idp(state: &AppState, jar: PrivateCookieJar) -> Response {
+    let n = Notice::new(NoticeKind::NoIdp);
+    notice(state, jar, n)
 }
 
 pub(super) async fn login(
@@ -36,7 +36,7 @@ pub(super) async fn login(
     Query(q): Query<LoginQuery>,
 ) -> Response {
     let Some(auth) = &state.auth else {
-        return no_idp(&state).await;
+        return no_idp(&state, jar);
     };
     let fresh = q.fresh.as_deref().is_some_and(|f| f == "1" || f == "true");
     match auth.begin(fresh).await {
@@ -54,14 +54,8 @@ pub(super) async fn login(
         }
         Err(e) => {
             warn!(error = %e, "starting login failed");
-            notice(
-                &state,
-                StatusCode::BAD_GATEWAY,
-                "Sign-in unavailable",
-                "The identity provider could not be reached.",
-                None,
-            )
-            .await
+            let n = Notice::new(NoticeKind::IdpUnreachable).retry(login_url(&safe_next(q.next.as_deref()), fresh));
+            notice(&state, jar, n)
         }
     }
 }
@@ -79,54 +73,37 @@ pub(super) async fn callback(
     Query(q): Query<CallbackQuery>,
 ) -> Response {
     let Some(auth) = &state.auth else {
-        return no_idp(&state).await;
+        return no_idp(&state, jar);
     };
     let now = Timestamp::now();
     let saved: Option<LoginData> = jar.get(LOGIN_COOKIE).and_then(|c| serde_json::from_str(c.value()).ok());
     let jar = jar.remove(removal(LOGIN_COOKIE));
     let max_age = i64::try_from(LOGIN_TTL.as_secs()).unwrap_or(600);
     let Some(saved) = saved.filter(|s| now.as_second() < s.issued.saturating_add(max_age)) else {
-        let page = notice(&state, StatusCode::BAD_REQUEST, "Sign-in expired", "Start the sign-in again.", None).await;
-        return (jar, page).into_response();
+        let n = Notice::new(NoticeKind::SignInExpired).retry(login_url("/", false));
+        return notice(&state, jar, n);
     };
     if let Some(err) = q.error {
-        let page = notice(
-            &state,
-            StatusCode::UNAUTHORIZED,
-            "Sign-in failed",
-            "The identity provider refused the sign-in.",
-            Some(err),
-        )
-        .await;
-        return (jar, page).into_response();
+        let n = Notice::new(NoticeKind::SignInRefused).detail(err).retry(login_url(&saved.next, false));
+        return notice(&state, jar, n);
     }
     let (Some(code), Some(returned)) = (q.code, q.state) else {
-        let page =
-            notice(&state, StatusCode::BAD_REQUEST, "Sign-in failed", "The callback was incomplete.", None).await;
-        return (jar, page).into_response();
+        let n = Notice::new(NoticeKind::SignInIncomplete).retry(login_url(&saved.next, false));
+        return notice(&state, jar, n);
     };
     let login = match auth.complete(&saved.state, &returned, &code).await {
         Ok(l) => l,
         Err(e) => {
             warn!(error = %e, "completing login failed");
-            let page =
-                notice(&state, StatusCode::UNAUTHORIZED, "Sign-in failed", "The sign-in could not be verified.", None)
-                    .await;
-            return (jar, page).into_response();
+            let n = Notice::new(NoticeKind::SignInUnverified).retry(login_url(&saved.next, false));
+            return notice(&state, jar, n);
         }
     };
     let rules = state.engine.rules();
     let Some(person) = rules.directory.by_identity(&login.identity, Purpose::SignIn).map(|a| a.id.clone()) else {
         info!(identity = %login.identity, "sign-in by an identity that is not a person");
-        let page = notice(
-            &state,
-            StatusCode::FORBIDDEN,
-            "No access",
-            "You signed in, but this identity is not a person in countersign's configuration. An administrator can add it:",
-            Some(login.identity),
-        )
-        .await;
-        return (jar, page).into_response();
+        let n = Notice::new(NoticeKind::UnknownIdentity).detail(login.identity).retry(login_url(&saved.next, true));
+        return notice(&state, jar, n);
     };
 
     // Remember the groups the provider reported now (none if it sent no
@@ -153,15 +130,8 @@ pub(super) async fn callback(
     let jar = jar.add(cookie(SESSION_COOKIE, value, state.settings.secure_cookies));
     if current_session(&state, &jar, now).await.is_none() {
         info!(%person, "sign-in by a person who is suspended or holds no role");
-        let page = notice(
-            &state,
-            StatusCode::FORBIDDEN,
-            "No access",
-            "You signed in, but you are suspended or hold no role in countersign.",
-            None,
-        )
-        .await;
-        return (jar.remove(removal(SESSION_COOKIE)), page).into_response();
+        let n = Notice::new(NoticeKind::NoRole).retry(login_url(&saved.next, true));
+        return notice(&state, jar.remove(removal(SESSION_COOKIE)), n);
     }
     info!(%person, "signed in");
     (jar, Redirect::to(&safe_next(Some(&saved.next)))).into_response()
@@ -179,11 +149,12 @@ pub(super) async fn logout(
 ) -> Response {
     match current_session(&state, &jar, Timestamp::now()).await {
         Some(s) if !same(&form.csrf, &s.data.csrf) => {
-            notice(&state, StatusCode::FORBIDDEN, "Forbidden", "The form was not valid. Reload the page.", None).await
+            let n = Notice::new(NoticeKind::SignOutRefused);
+            notice(&state, jar, n)
         }
         _ => {
-            let page = notice(&state, StatusCode::OK, "Signed out", "You have signed out of countersign.", None).await;
-            (jar.remove(removal(SESSION_COOKIE)), page).into_response()
+            let n = Notice::new(NoticeKind::SignedOut).retry(login_url("/", false));
+            notice(&state, jar.remove(removal(SESSION_COOKIE)), n)
         }
     }
 }

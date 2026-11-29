@@ -307,6 +307,13 @@ impl Browser {
         self.get(&format!("/auth/callback?state=s-123&code={identity}%7C{at}")).await
     }
 
+    /// What `/notice` shows this browser now.
+    async fn notice(&self) -> Value {
+        let p = self.ui_get("/notice").await;
+        assert_eq!(p.status, StatusCode::OK, "{}", p.body);
+        p.json()
+    }
+
     async fn csrf(&mut self) -> String {
         let me = self.get("/api/me").await;
         assert_eq!(me.status, StatusCode::OK, "{}", me.body);
@@ -435,18 +442,35 @@ async fn non_approvers_and_forged_callbacks_get_no_session() {
     let s = setup("fresh-auth").await;
     let mut b = s.browser();
     let p = b.login("oidc:idp%23stranger", Some(10), "/").await;
-    assert_eq!(p.status, StatusCode::FORBIDDEN);
-    assert!(p.body.contains("oidc:idp#stranger"), "shows the identity to add: {}", p.body);
+    assert_eq!((p.status, p.location.as_deref()), (StatusCode::SEE_OTHER, Some("/notice")));
+    let n = b.notice().await;
+    assert_eq!((n["kind"].as_str(), n["detail"].as_str()), (Some("unknown-identity"), Some("oidc:idp#stranger")));
+    assert_eq!(n["retry"], "/login?next=/&fresh=1", "offers another account");
     assert!(!b.cookies.contains_key("cs_session"));
 
-    let _ = b.get("/login?next=/").await;
+    let _ = b.get("/login?next=/requests").await;
     let p = b.get("/auth/callback?state=forged&code=oidc:idp%23bob%7C1").await;
-    assert_eq!(p.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(p.location.as_deref(), Some("/notice"));
+    let n = b.notice().await;
+    assert_eq!((n["kind"].as_str(), n["retry"].as_str()), (Some("sign-in-unverified"), Some("/login?next=/requests")));
     assert!(!b.cookies.contains_key("cs_session"));
 
     // Without the login cookie the callback is useless.
     let p = b.get("/auth/callback?state=s-123&code=oidc:idp%23bob%7C1").await;
-    assert_eq!(p.status, StatusCode::BAD_REQUEST);
+    assert_eq!(p.location.as_deref(), Some("/notice"));
+    assert_eq!(b.notice().await["kind"], "sign-in-expired");
+}
+
+#[tokio::test]
+async fn notices_are_only_for_the_browser_they_were_left_for() {
+    let s = setup("web").await;
+    let mut b = s.browser();
+    assert_eq!(b.ui_get("/notice").await.status, StatusCode::NOT_FOUND, "nothing left to show");
+    b.login("oidc:idp%23stranger", Some(10), "/").await;
+    assert_eq!(b.ui_get("/notice").await.status, StatusCode::OK);
+    // Forged or tampered cookies show nothing.
+    b.cookies.insert("cs_notice".into(), "not-encrypted".into());
+    assert_eq!(b.ui_get("/notice").await.status, StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
@@ -455,11 +479,12 @@ async fn signing_out_needs_the_session_token() {
     let mut b = s.browser();
     b.login("oidc:idp%23bob", None, "/").await;
     let csrf = b.csrf().await;
-    assert_eq!(b.post_form("/logout", "csrf=nope").await.status, StatusCode::FORBIDDEN);
+    assert_eq!(b.post_form("/logout", "csrf=nope").await.location.as_deref(), Some("/notice"));
+    assert_eq!(b.notice().await["kind"], "sign-out-refused");
     assert!(b.cookies.contains_key("cs_session"));
     let p = b.post_form("/logout", &format!("csrf={csrf}")).await;
-    assert_eq!(p.status, StatusCode::OK);
-    assert!(p.body.contains("Signed out"), "{}", p.body);
+    assert_eq!((p.status, p.location.as_deref()), (StatusCode::SEE_OTHER, Some("/notice")));
+    assert_eq!(b.notice().await["kind"], "signed-out");
     assert!(!b.cookies.contains_key("cs_session"));
     assert_eq!(b.ui_get("/me").await.status, StatusCode::UNAUTHORIZED);
 }
@@ -905,7 +930,9 @@ async fn pages_render_escaped_and_decide_through_form_actions() {
 
     // A sign-in problem is a page too.
     let p = b.login("oidc:idp%23stranger", Some(10), "/").await;
-    assert_eq!(p.status, StatusCode::FORBIDDEN);
+    assert_eq!(p.location.as_deref(), Some("/notice"));
+    let p = b.get("/notice").await;
+    assert_eq!(p.status, StatusCode::OK, "{}", p.body);
     assert!(p.headers[header::CONTENT_TYPE].to_str().unwrap().starts_with("text/html"), "{:?}", p.headers);
     assert!(p.body.contains("No access") && p.body.contains("oidc:idp#stranger"), "{}", p.body);
 

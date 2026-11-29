@@ -16,16 +16,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Router;
-use axum::body::Body;
-use axum::http::{HeaderMap, Request, StatusCode, header};
-use axum::response::{IntoResponse, Response};
+use axum::http::{HeaderMap, header};
 use axum_extra::extract::PrivateCookieJar;
 use axum_extra::extract::cookie::Key;
 use fetchlet::{Context, HostServices, Instances, OriginRouter};
 use fetchlet_http::{Artifact, ArtifactError, AxumService, artifact_router, router_transport};
+use jiff::Timestamp;
 use tracing::warn;
 
-use super::session::{SessionData, session_data};
+use super::session::{SessionData, notice_data, session_data};
 use super::{AppState, Notice, ui};
 
 /// Where the pages' server code reaches the UI API. `.internal` is never
@@ -40,7 +39,7 @@ pub(crate) struct Visit {
     /// The request came from a page of this site (its `Origin`, or
     /// `Sec-Fetch-Site: same-origin`).
     pub(super) same_origin: bool,
-    /// What [`Pages::notice`] asked the pages to show.
+    /// What signing in or out left for `/notice` to show.
     pub(super) notice: Option<Notice>,
 }
 
@@ -57,7 +56,7 @@ fn visit(headers: &HeaderMap, key: &Key, public_origin: &str) -> Visit {
         Some(origin) => origin.as_bytes() == public_origin.as_bytes(),
         None => headers.get("sec-fetch-site").is_some_and(|v| v.as_bytes() == b"same-origin"),
     };
-    Visit { session: session_data(&jar), same_origin, notice: None }
+    Visit { session: session_data(&jar), same_origin, notice: notice_data(&jar, Timestamp::now()) }
 }
 
 /// `scheme://host[:port]` of a URL, as browsers write it in `Origin`.
@@ -132,34 +131,13 @@ impl Pages {
         let origin = state.settings.public_origin.clone();
         let service = AxumService::new(app, &state.settings.public_origin)?
             .on_error(|e| warn!(error = %e, "rendering a page failed"))
-            .trusted_context(move |parts| {
-                let mut visit = visit(&parts.headers, &key, &origin);
-                visit.notice = parts.extensions.get::<Notice>().cloned();
-                Context::new().with(visit)
-            });
+            .trusted_context(move |parts| Context::new().with(visit(&parts.headers, &key, &origin)));
         Ok(Some(Self { artifact: Arc::new(artifact), service }))
     }
 
     /// Assets, then the pages.
     pub(super) fn router(&self) -> Router {
         artifact_router(&self.artifact, self.service.clone())
-    }
-
-    /// The notice page, with `status`.
-    pub(super) async fn notice(&self, status: StatusCode, notice: Notice) -> Response {
-        let mut req =
-            Request::get("/notice").header(header::ACCEPT, "text/html").body(Body::empty()).unwrap_or_default();
-        req.extensions_mut().insert(notice.clone());
-        match self.service.fetch(req).await {
-            Ok(mut res) => {
-                *res.status_mut() = status;
-                res
-            }
-            Err(e) => {
-                warn!(error = %e, "rendering a notice failed");
-                (status, format!("{}\n\n{}", notice.heading, notice.body)).into_response()
-            }
-        }
     }
 }
 

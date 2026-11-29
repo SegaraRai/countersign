@@ -37,10 +37,11 @@ use axum::Router;
 use axum::extract::{FromRef, Request as HttpRequest};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
-use axum::response::{IntoResponse, Response};
+use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
+use axum_extra::extract::PrivateCookieJar;
 use axum_extra::extract::cookie::Key;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use countersign_core::{AnswerError, Authenticator, TransitionError};
 
@@ -139,27 +140,68 @@ async fn security_headers(req: HttpRequest, next: Next) -> Response {
     res
 }
 
-/// A message page for what happens outside the pages: sign-in problems.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct Notice {
-    heading: String,
-    body: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    detail: Option<String>,
+/// What happened when signing in or out. Only the kind: the page says it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum NoticeKind {
+    /// Signed out on purpose.
+    SignedOut,
+    /// The sign-out form's token was not this session's: still signed in.
+    SignOutRefused,
+    /// No identity provider is configured.
+    NoIdp,
+    /// The identity provider could not be reached to start signing in.
+    IdpUnreachable,
+    /// The sign-in took too long, or started in another browser.
+    SignInExpired,
+    /// The identity provider refused; `detail` is what it said.
+    SignInRefused,
+    /// The callback lacked its code or state.
+    SignInIncomplete,
+    /// The provider's answer could not be verified.
+    SignInUnverified,
+    /// Signed in as an identity that is not a person; `detail` is it.
+    UnknownIdentity,
+    /// A person who is suspended or holds no role.
+    NoRole,
 }
 
-/// The notice rendered by the pages, or as plain text without them.
-async fn notice(state: &AppState, status: StatusCode, heading: &str, body: &str, detail: Option<String>) -> Response {
-    let notice = Notice { heading: heading.into(), body: body.into(), detail };
-    if let Some(pages) = &state.pages {
-        return pages.notice(status, notice).await;
+/// What `/notice` shows after signing in or out.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Notice {
+    kind: NoticeKind,
+    /// What the provider said, or the identity to add.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    detail: Option<String>,
+    /// Where the main button goes, when not just home.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    retry: Option<String>,
+}
+
+impl Notice {
+    fn new(kind: NoticeKind) -> Self {
+        Self { kind, detail: None, retry: None }
     }
-    let mut text = format!("{}\n\n{}", notice.heading, notice.body);
-    if let Some(d) = &notice.detail {
-        text.push_str("\n\n");
-        text.push_str(d);
+
+    fn detail(mut self, detail: impl Into<String>) -> Self {
+        self.detail = Some(detail.into());
+        self
     }
-    (status, text).into_response()
+
+    fn retry(mut self, url: String) -> Self {
+        self.retry = Some(url);
+        self
+    }
+}
+
+/// Show `notice` on the `/notice` page, which the pages serve at its own
+/// address: hand it over in a short-lived encrypted cookie and go there.
+fn notice(state: &AppState, jar: PrivateCookieJar, notice: Notice) -> Response {
+    let jar = match session::notice_cookie(notice, jiff::Timestamp::now(), state.settings.secure_cookies) {
+        Some(c) => jar.add(c),
+        None => jar,
+    };
+    (jar, Redirect::to("/notice")).into_response()
 }
 
 fn human_error(e: &EngineError) -> (StatusCode, String) {

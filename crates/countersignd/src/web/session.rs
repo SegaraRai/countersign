@@ -14,12 +14,16 @@ use tracing::warn;
 use countersign_core::question::REMOVED;
 use countersign_core::{ActorId, Assurance, Purpose, Question, QuestionOutcome, Request, Role, Roster, Standing};
 
-use super::AppState;
+use super::{AppState, Notice};
 use crate::engine::Rules;
 
 pub(super) const SESSION_COOKIE: &str = "cs_session";
 pub(super) const LOGIN_COOKIE: &str = "cs_login";
 pub(super) const LOGIN_TTL: Duration = Duration::from_mins(10);
+/// What `/notice` shows after signing in or out went somewhere else.
+pub(super) const NOTICE_COOKIE: &str = "cs_notice";
+
+const NOTICE_TTL: Duration = Duration::from_mins(5);
 
 /// What the session cookie holds, encrypted.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -93,6 +97,25 @@ pub(super) fn cookie(name: &'static str, value: String, secure: bool) -> Cookie<
 
 pub(super) fn removal(name: &'static str) -> Cookie<'static> {
     Cookie::build((name, "")).path("/").build()
+}
+
+#[derive(Serialize, Deserialize)]
+struct NoticeData {
+    notice: Notice,
+    issued: i64,
+}
+
+/// The cookie that hands `notice` to the `/notice` page, briefly.
+pub(super) fn notice_cookie(notice: Notice, now: Timestamp, secure: bool) -> Option<Cookie<'static>> {
+    let value = serde_json::to_string(&NoticeData { notice, issued: now.as_second() }).ok()?;
+    Some(cookie(NOTICE_COOKIE, value, secure))
+}
+
+/// The notice cookie's notice, decrypted, unless it is old.
+pub(super) fn notice_data(jar: &PrivateCookieJar, now: Timestamp) -> Option<Notice> {
+    let data: NoticeData = serde_json::from_str(jar.get(NOTICE_COOKIE)?.value()).ok()?;
+    let ttl = i64::try_from(NOTICE_TTL.as_secs()).unwrap_or(300);
+    (now.as_second() < data.issued.saturating_add(ttl)).then_some(data.notice)
 }
 
 /// The session cookie's content, decrypted; not yet checked.
