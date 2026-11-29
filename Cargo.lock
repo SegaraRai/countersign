@@ -531,7 +531,7 @@ checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
 name = "countersign"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -549,7 +549,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-ask"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "countersign-core",
@@ -563,7 +563,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-auth-oidc"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -579,7 +579,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-backend-exec"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "countersign-core",
@@ -593,7 +593,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-backend-octelium"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "countersign-core",
@@ -608,7 +608,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-channel-discord"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "countersign-core",
@@ -625,7 +625,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-channel-ntfy"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -640,7 +640,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-channel-slack"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "countersign-core",
@@ -657,7 +657,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-channel-webhook"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -675,7 +675,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-channel-webpush"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aes-gcm",
  "async-trait",
@@ -697,7 +697,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -715,7 +715,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-store-sqlite"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "countersign-core",
@@ -728,7 +728,7 @@ dependencies = [
 
 [[package]]
 name = "countersign-sudo"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "axum",
  "countersign-core",
@@ -748,7 +748,7 @@ dependencies = [
 
 [[package]]
 name = "countersignd"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "axum",
