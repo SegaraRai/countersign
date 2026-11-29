@@ -8,15 +8,26 @@ inputs:
 runs:
   using: composite
   steps:
+    # Vite+, Node.js and pnpm are pinned exactly (catalog + devEngines), so
+    # the toolchain can be cached too. Caches are saved from main only: a
+    # PR's or tag's cache is visible to that ref alone, while main's is
+    # visible to every ref.
     - uses: voidzero-dev/setup-vp@v1.22.0
       with:
         cache: true
+        cache-toolchain: true
+        cache-save: ${{ github.ref == 'refs/heads/main' }}
     - shell: bash
       run: vp i --frozen-lockfile
-    - uses: actions/cache@v6.1.0
+    # The task cache replays `vp run check`/`build` when their inputs are
+    # unchanged. The key hashes those inputs, so an exact hit means nothing
+    # changed (and nothing to save), and any change saves a fresh entry,
+    # restored from the latest one.
+    - id: task-cache
+      uses: actions/cache/restore@v6.1.0
       with:
         path: node_modules/.vite/task-cache
-        key: vp-task-${{ runner.os }}-${{ hashFiles('**/vite.config.*', '**/package.json', 'pnpm-lock.yaml') }}
+        key: vp-task-${{ runner.os }}-${{ hashFiles('**', '!**/node_modules/**', '!web/build/**', '!target/**', '!crates/**', '!Cargo.*', '!.github/**') }}
         restore-keys: |
           vp-task-${{ runner.os }}-
     - if: inputs.check == 'true'
@@ -24,3 +35,8 @@ runs:
       run: vp run check
     - shell: bash
       run: vp run build
+    - if: github.ref == 'refs/heads/main' && steps.task-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6.1.0
+      with:
+        path: node_modules/.vite/task-cache
+        key: ${{ steps.task-cache.outputs.cache-primary-key }}

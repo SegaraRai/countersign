@@ -40,17 +40,10 @@ jobs:
         with:
           name: web-build
           path: web/build
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/cache@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: cargo-release-${{ matrix.target }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            cargo-release-${{ matrix.target }}-
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
       - name: Build release binaries
         run: >
           cargo build --release --locked
@@ -93,9 +86,10 @@ jobs:
         working-directory: dist
         run: sha256sum *.tar.gz > SHA256SUMS
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3.0.4
-        with:
-          generate_release_notes: true
-          files: |
-            dist/*.tar.gz
-            dist/SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: >
+          gh release create "$TAG" dist/*.tar.gz dist/SHA256SUMS
+          --verify-tag --title "$TAG" --generate-notes
