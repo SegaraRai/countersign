@@ -6,10 +6,10 @@ allowBuilds:
   esbuild: true
 
 catalog:
-  "@stillwind/cli": ^0.12.0
-  "@stillwind/integration": ^0.12.0
-  "@stillwind/plugin-iconify": ^0.12.0
-  stillwind: ^0.12.0
+  "@stillwind/cli": ^0.13.0
+  "@stillwind/integration": ^0.13.0
+  "@stillwind/plugin-iconify": ^0.13.0
+  stillwind: ^0.13.0
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0
 
@@ -17,6 +17,23 @@ minimumReleaseAgeExclude:
   - "@fetchlet/node@0.1.1"
   - "@fetchlet/web@0.1.1"
   - fetchlet@0.1.1
+  - "@stillwind/analysis@0.13.0"
+  - "@stillwind/cli@0.13.0"
+  - "@stillwind/config@0.13.0"
+  - "@stillwind/host@0.13.0"
+  - "@stillwind/integration@0.13.0"
+  - "@stillwind/language-server@0.13.0"
+  - "@stillwind/native-darwin-arm64@0.13.0"
+  - "@stillwind/native-darwin-x64@0.13.0"
+  - "@stillwind/native-linux-arm64-gnu@0.13.0"
+  - "@stillwind/native-linux-x64-gnu@0.13.0"
+  - "@stillwind/native-wasm32-wasi@0.13.0"
+  - "@stillwind/native-win32-arm64-msvc@0.13.0"
+  - "@stillwind/native-win32-x64-msvc@0.13.0"
+  - "@stillwind/native@0.13.0"
+  - "@stillwind/plugin-iconify@0.13.0"
+  - "@stillwind/projection@0.13.0"
+  - stillwind@0.13.0
 
 overrides:
   vite@*: "catalog:"

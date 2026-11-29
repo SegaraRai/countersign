@@ -165,17 +165,17 @@ settings:
 catalogs:
   default:
     '@stillwind/cli':
-      specifier: ^0.12.0
-      version: 0.12.0
+      specifier: ^0.13.0
+      version: 0.13.0
     '@stillwind/integration':
-      specifier: ^0.12.0
-      version: 0.12.0
+      specifier: ^0.13.0
+      version: 0.13.0
     '@stillwind/plugin-iconify':
-      specifier: ^0.12.0
-      version: 0.12.0
+      specifier: ^0.13.0
+      version: 0.13.0
     stillwind:
-      specifier: ^0.12.0
-      version: 0.12.0
+      specifier: ^0.13.0
+      version: 0.13.0
     vite-plus:
       specifier: 1.8.0
       version: 1.8.0
@@ -189,13 +189,13 @@ importers:
     devDependencies:
       '@stillwind/cli':
         specifier: 'catalog:'
-        version: 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+        version: 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
       node:
         specifier: runtime:26.13.1
         version: runtime:26.13.1
       stillwind:
         specifier: 'catalog:'
-        version: 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+        version: 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
       vite-plus:
         specifier: 'catalog:'
         version: 1.8.0(@types/node@26.6.11)(@vitest/ui@5.1.1)(jiti@2.7.0)(svelte@5.59.2)(typescript@6.0.3)
@@ -204,20 +204,20 @@ importers:
     dependencies:
       stillwind:
         specifier: 'catalog:'
-        version: 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+        version: 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
     devDependencies:
       '@iconify-json/lucide':
         specifier: ^1.2.159
         version: 1.2.160
       '@stillwind/cli':
         specifier: 'catalog:'
-        version: 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+        version: 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
       '@stillwind/integration':
         specifier: 'catalog:'
-        version: 0.12.0(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.2(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(jiti@2.7.0)(svelte@5.59.2)(typescript@6.0.3))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3))(@types/node@26.6.11)(jiti@2.7.0)(stillwind@0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3))(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+        version: 0.13.0(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.2(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(jiti@2.7.0)(svelte@5.59.2)(typescript@6.0.3))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3))(@types/node@26.6.11)(jiti@2.7.0)(stillwind@0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3))(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
       '@stillwind/plugin-iconify':
         specifier: 'catalog:'
-        version: 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+        version: 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
       '@sveltejs/kit':
         specifier: ^3.4.1
         version: 3.4.1(@sveltejs/vite-plugin-svelte@7.3.2(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(jiti@2.7.0)(svelte@5.59.2)(typescript@6.0.3))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
@@ -859,38 +859,38 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@stillwind/analysis@0.12.0':
-    resolution: {integrity: sha512-Vcbcu+p/ssuetNStaCCqwBGW7WuCMP4zptjEwZp73SWBO4ilqeBgiAjuWxXKAvsXtMdLwsB6BsRf/vqF/9DwTQ==}
+  '@stillwind/analysis@0.13.0':
+    resolution: {integrity: sha512-Z9Bd7IPQOZFYKXKn0VKv7+t0f+jF6nJzbNF5fPrFlHfb/7+8xktXhTOjhyvOSdiVPa7rwdHod1TKVBuxPczZCg==}
 
-  '@stillwind/cli@0.12.0':
-    resolution: {integrity: sha512-33z3R+EDu9ftN+yQOp/wL8yAz9nbeuEdXn1teOs3uylUpjIXAWoVj/NKC71m76wXYzkKVVWPXDMYJ8nJr3bHOg==}
+  '@stillwind/cli@0.13.0':
+    resolution: {integrity: sha512-8tYGA4Vcf+1zJ2c4I7KIBv6+SjDSnLkAQEMMM2ogFosexUcVKOJggDyrOawvIOtLrR4s+orv7cUv7ZqOG0Bx1A==}
     hasBin: true
 
-  '@stillwind/config@0.12.0':
-    resolution: {integrity: sha512-8Zz8Z4/9pIhkeFw6L2YK7Lq5jegvYjA9paAqo5ACJLJyvQz6iOBpAfLX9HtSM1wBi+JChwBX/GPaADB+lny+TA==}
+  '@stillwind/config@0.13.0':
+    resolution: {integrity: sha512-AHtXn6762SRUXxZU20cnvbloUGgGiyoN7H9WIOkLd9mVLZQAuyxbvR5X+C+S89r3uLm/FTLLRyxT4fhbKkXCzg==}
     peerDependencies:
       tailwindcss: ^4.0.0
     peerDependenciesMeta:
       tailwindcss:
         optional: true
 
-  '@stillwind/host@0.12.0':
-    resolution: {integrity: sha512-VwglqG8EChkEb3n7hfe0jPMUmUW96m7UDGVZabl5Zr13Inxk8978J0zUSraXPiMJ+j7CRfMKj3FYx0sai5x8CQ==}
+  '@stillwind/host@0.13.0':
+    resolution: {integrity: sha512-pcwipPhhM4bjGywRp03+rcjKQ/xR9rsGTqbVKOKQRNY+pQeHhmCNw2C4Yp0JSKlrGwbAV/hNrrg42mFdPSq6xw==}
     peerDependencies:
       tailwindcss: ^4.0.0
     peerDependenciesMeta:
       tailwindcss:
         optional: true
 
-  '@stillwind/integration@0.12.0':
-    resolution: {integrity: sha512-DWvbhvilHswDQhz/jGkXzwuI2LWzzcYZO7cRMIovxEX29PJhuXyK8RzTaYoxwD4uaTg4V7cPJ/e90qA4Q5FKPg==}
+  '@stillwind/integration@0.13.0':
+    resolution: {integrity: sha512-sUP5AUPW1px79oHNxZfhEXykcdOSQasAAh7KfQE3YG0BTqrGiynWuvfZq5K6KAO9mFApuQT+lyvFSu9Mp+SDnw==}
     peerDependencies:
       '@rsbuild/core': ^2.0.0
       '@rspack/core': ^2.0.0
       '@sveltejs/kit': ^2.0.0 || ^3.0.0
       astro: ^6.0.0 || ^7.0.0
       nuxt: ^4.0.0
-      stillwind: 0.12.0
+      stillwind: 0.13.0
       vite: ^7.0.0 || ^8.0.0
     peerDependenciesMeta:
       '@rsbuild/core':
@@ -906,53 +906,53 @@ packages:
       vite:
         optional: true
 
-  '@stillwind/language-server@0.12.0':
-    resolution: {integrity: sha512-3eetzOVk1xl4krKw0c9CaewK5ey30uoqBlH4TcXBMwxDDUHeuC0IuN+ko6SABneq5T5bCtZcYnJ9u7FbSFgUyQ==}
+  '@stillwind/language-server@0.13.0':
+    resolution: {integrity: sha512-V7kC/ZJ+/mCMKfRRZWFBJaGZPQGuynQcVI12wVfqxmtEBTzWvEuWe2XVZ3DnCT7Z+RS3/BdbCKitjXAv/ij06w==}
 
-  '@stillwind/native-darwin-arm64@0.12.0':
-    resolution: {integrity: sha512-OPGOtGLVU5VNtZO5kJE1eUsnF54sox9y2Ze7PXLEUUxohnt+rO2LTijOJHB5GswfY2WWu7EXvY0Yoj9gSTY57A==}
+  '@stillwind/native-darwin-arm64@0.13.0':
+    resolution: {integrity: sha512-Yw35QabaWWUV1JKCwAoZ1nW/iyvVKQ3PpmE6Ss+PddUL7STdtzJXlHx8d0u5m2NokwR0Aiti2cIUFZpNEfAjJw==}
     cpu: [arm64]
     os: [darwin]
 
-  '@stillwind/native-darwin-x64@0.12.0':
-    resolution: {integrity: sha512-myYkw/nav4LHBYAGHhglLlWTj9NY9ncygLJLqCPRL+rMlZxgy5rXQQnM7OElkdsc8YD2lWVBZjlP9oRG7k2y5w==}
+  '@stillwind/native-darwin-x64@0.13.0':
+    resolution: {integrity: sha512-idL6aMDKwgDSyjGA3UgRhG4gpRfeSq8ur1H3joYWh70mr4C8Iu28auhGg5kcJ63GWYO7q3QJthmCvP5bage45Q==}
     cpu: [x64]
     os: [darwin]
 
-  '@stillwind/native-linux-arm64-gnu@0.12.0':
-    resolution: {integrity: sha512-PUnYYNiLzSBYg5Ftc3imtPp+S1arj8/sN1C5P3lc2EaM0wgbdftCbXml0h/dT5Hc25dZXBe/zqDnUfnQFNXtKw==}
+  '@stillwind/native-linux-arm64-gnu@0.13.0':
+    resolution: {integrity: sha512-0eCCBrDzeY8fj5A9j11ni2t9SEeWHcyhV+r6HXqq6avmSJNw7hF3G/d1MZ5pTqRxMo6cL0o8i4BNmsrmbetUag==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@stillwind/native-linux-x64-gnu@0.12.0':
-    resolution: {integrity: sha512-FR6xOl6ubD75C0ZBBkJ18xILTan0eKE5Osr1dwY9ijENooLlcyEabRhqQuDJFkdto6zdCCSv0QiePO3Tir6ZPg==}
+  '@stillwind/native-linux-x64-gnu@0.13.0':
+    resolution: {integrity: sha512-E1dB0ka0o9IzHYsinn9/pOXYpR4iMkyCG1aJcFpevio86MGOfn/2X2ZbmY1ukligmvlJJ6AOflowmThyZGUWWA==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@stillwind/native-wasm32-wasi@0.12.0':
-    resolution: {integrity: sha512-b03BPX074vQ3ZkIS+LqMBQXr3RQjKeN0MnAcg3qbmrUs47L5+ckXtdx1hRXmdmWSpzOiHYI2NNrjLIk49rAO0A==}
+  '@stillwind/native-wasm32-wasi@0.13.0':
+    resolution: {integrity: sha512-P3IAukAkRVKmpoknZQRZsVNI0YYQ3H4Vc/459moetwO6lmhPRHpPlQiZmttlBKkwAcsD8CGM2ly4FtJ/CZhJfw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
 
-  '@stillwind/native-win32-arm64-msvc@0.12.0':
-    resolution: {integrity: sha512-KweiXBGLBTEIKVJgawRswWqTGG7AvqVhWpgX8otqFCbhYXBEVt3iCEX0MqyW1DJGEYa3TW4ES0yJ469BJKbU2Q==}
+  '@stillwind/native-win32-arm64-msvc@0.13.0':
+    resolution: {integrity: sha512-dkBpvx1MFrbYoFphEnRXNz119raP3OPMqCh/zB4mfRyLN7bT1QTvBB7bhcHR+4f5y9IhkVhEpHdJuq/2xSxTpg==}
     cpu: [arm64]
     os: [win32]
 
-  '@stillwind/native-win32-x64-msvc@0.12.0':
-    resolution: {integrity: sha512-5hAeHlu1uVQMS0dmAFjOzHqrv3OpP+YqZ5aWInjWhdlJlAhe7kXrgRgOzitS68AsBh9V+76gGJD+ene2LQFC3A==}
+  '@stillwind/native-win32-x64-msvc@0.13.0':
+    resolution: {integrity: sha512-zweqJ2zP3hnhEd7vlTT8/3EYjlHQMc3bXzpDII3aL77vqQ6OmMRGSd9dlcYFKyMbLh9TdLNTWWEMmnZaZ9FWng==}
     cpu: [x64]
     os: [win32]
 
-  '@stillwind/native@0.12.0':
-    resolution: {integrity: sha512-s9Qe278VZEZkuKx84Aa23G4hvP3rbXRLTy9n6oDSDwYHPH81LcP5KsB3JyYJ1Ay00OeMvwSAxD35XjF54UKB7w==}
+  '@stillwind/native@0.13.0':
+    resolution: {integrity: sha512-POMhwZjOatHcERnaOvX77RtMZ3sXI2jnR1/+z5t1hhGeI+g52Zf+gcyLV7KZFMx7oyjbDXibKt1YE3GY5LyWIQ==}
 
-  '@stillwind/plugin-iconify@0.12.0':
-    resolution: {integrity: sha512-T5zpzV/HL3NnZC/nVb9ZFUZlDLKclEBLXbY8ojVP4uXUHAtXpCIol/ssN4YfHJx86eStOFco5GuyEFdh6iOtdQ==}
+  '@stillwind/plugin-iconify@0.13.0':
+    resolution: {integrity: sha512-X6nbfsGTY5uCSmcoeeQuZK43kHd1AfGdhvObwKxIjQTXvicGaNsdDavyjy8zEOG19tuxGnEUuHFMpaMRW0Xzng==}
 
-  '@stillwind/projection@0.12.0':
-    resolution: {integrity: sha512-BSqpWF8010DP1UEdh5PL0QzDsVd/IQdB4TY4ts6ZoJbLCvfejKZ8KR3h2P9Yy0I6nycgp0MmL0BvOJ9XEUiCtQ==}
+  '@stillwind/projection@0.13.0':
+    resolution: {integrity: sha512-iqBv38miXHMpwT7bzz6KPMerzM0UU0fghrRgy5Sm9rdXpT0yVADY1lIemCRTaQe/ZdrXBBrJ2JRMfC9f9Nhq8A==}
     peerDependencies:
       '@astrojs/astro2tsx': ^0.1.4
       '@vue/compiler-dom': ^3.0.0
@@ -1988,8 +1988,8 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
-  stillwind@0.12.0:
-    resolution: {integrity: sha512-5n860UeojGmpbyfWOYmziACl8zE4jZY0OxXeTpBUf3JjcNVolYNGxth40C48GyeKOBspF+BLUbt1FXmTTQAwKg==}
+  stillwind@0.13.0:
+    resolution: {integrity: sha512-9rP1lK5lARaUYxq7tNkTBBl63L17/7a26egw0vW8Ng2//veO3ufFhaODsNvyA/i+YyqBvwUffEfzRb8kuW/aPA==}
     peerDependencies:
       lit: ^3.3.0
     peerDependenciesMeta:
@@ -2636,11 +2636,11 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@stillwind/analysis@0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
+  '@stillwind/analysis@0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
     dependencies:
-      '@stillwind/config': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
-      '@stillwind/host': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
-      '@stillwind/native': 0.12.0
+      '@stillwind/config': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      '@stillwind/host': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      '@stillwind/native': 0.13.0
       minimatch: 11.0.9
       pathe: 2.0.3
     transitivePeerDependencies:
@@ -2653,12 +2653,12 @@ snapshots:
       - tailwindcss
       - typescript
 
-  '@stillwind/cli@0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
+  '@stillwind/cli@0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
     dependencies:
       '@babel/code-frame': 8.0.6
-      '@stillwind/analysis': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
-      '@stillwind/language-server': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
-      '@stillwind/native': 0.12.0
+      '@stillwind/analysis': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      '@stillwind/language-server': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      '@stillwind/native': 0.13.0
       citty: 0.2.2
       string-width: 8.3.0
     transitivePeerDependencies:
@@ -2671,10 +2671,10 @@ snapshots:
       - tailwindcss
       - typescript
 
-  '@stillwind/config@0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
+  '@stillwind/config@0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
     dependencies:
-      '@stillwind/native': 0.12.0
-      '@stillwind/projection': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)
+      '@stillwind/native': 0.13.0
+      '@stillwind/projection': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)
       jiti: 2.7.0
       minimatch: 11.0.9
       pathe: 2.0.3
@@ -2690,14 +2690,14 @@ snapshots:
       - svelte2tsx
       - typescript
 
-  '@stillwind/host@0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
+  '@stillwind/host@0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
     dependencies:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/remapping': 2.3.5
       '@jridgewell/trace-mapping': 0.3.31
-      '@stillwind/config': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
-      '@stillwind/native': 0.12.0
-      '@stillwind/projection': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)
+      '@stillwind/config': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      '@stillwind/native': 0.13.0
+      '@stillwind/projection': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)
       minimatch: 11.0.9
       oxc-resolver: 11.24.2
       pathe: 2.0.3
@@ -2713,16 +2713,16 @@ snapshots:
       - svelte2tsx
       - typescript
 
-  '@stillwind/integration@0.12.0(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.2(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(jiti@2.7.0)(svelte@5.59.2)(typescript@6.0.3))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3))(@types/node@26.6.11)(jiti@2.7.0)(stillwind@0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3))(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
+  '@stillwind/integration@0.13.0(@sveltejs/kit@3.4.1(@sveltejs/vite-plugin-svelte@7.3.2(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(jiti@2.7.0)(svelte@5.59.2)(typescript@6.0.3))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3))(@types/node@26.6.11)(jiti@2.7.0)(stillwind@0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3))(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
     dependencies:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/remapping': 2.3.5
       '@jridgewell/trace-mapping': 0.3.31
-      '@stillwind/config': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
-      '@stillwind/host': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
-      '@stillwind/native': 0.12.0
+      '@stillwind/config': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      '@stillwind/host': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      '@stillwind/native': 0.13.0
       rolldown: 1.3.3
-      stillwind: 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      stillwind: 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
       vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3)'
     optionalDependencies:
       '@sveltejs/kit': 3.4.1(@sveltejs/vite-plugin-svelte@7.3.2(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(jiti@2.7.0)(svelte@5.59.2)(typescript@6.0.3))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(jiti@2.7.0)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
@@ -2755,10 +2755,10 @@ snapshots:
       - vue-tsc
       - yaml
 
-  '@stillwind/language-server@0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
+  '@stillwind/language-server@0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
     dependencies:
-      '@stillwind/analysis': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
-      '@stillwind/native': 0.12.0
+      '@stillwind/analysis': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      '@stillwind/native': 0.13.0
       vscode-languageserver: 11.0.1
       vscode-languageserver-textdocument: 1.0.16
     transitivePeerDependencies:
@@ -2771,46 +2771,46 @@ snapshots:
       - tailwindcss
       - typescript
 
-  '@stillwind/native-darwin-arm64@0.12.0':
+  '@stillwind/native-darwin-arm64@0.13.0':
     optional: true
 
-  '@stillwind/native-darwin-x64@0.12.0':
+  '@stillwind/native-darwin-x64@0.13.0':
     optional: true
 
-  '@stillwind/native-linux-arm64-gnu@0.12.0':
+  '@stillwind/native-linux-arm64-gnu@0.13.0':
     optional: true
 
-  '@stillwind/native-linux-x64-gnu@0.12.0':
+  '@stillwind/native-linux-x64-gnu@0.13.0':
     optional: true
 
-  '@stillwind/native-wasm32-wasi@0.12.0':
+  '@stillwind/native-wasm32-wasi@0.13.0':
     dependencies:
       '@emnapi/core': 2.0.0-beta.2
       '@emnapi/runtime': 2.0.0-beta.2
       '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
     optional: true
 
-  '@stillwind/native-win32-arm64-msvc@0.12.0':
+  '@stillwind/native-win32-arm64-msvc@0.13.0':
     optional: true
 
-  '@stillwind/native-win32-x64-msvc@0.12.0':
+  '@stillwind/native-win32-x64-msvc@0.13.0':
     optional: true
 
-  '@stillwind/native@0.12.0':
+  '@stillwind/native@0.13.0':
     optionalDependencies:
-      '@stillwind/native-darwin-arm64': 0.12.0
-      '@stillwind/native-darwin-x64': 0.12.0
-      '@stillwind/native-linux-arm64-gnu': 0.12.0
-      '@stillwind/native-linux-x64-gnu': 0.12.0
-      '@stillwind/native-wasm32-wasi': 0.12.0
-      '@stillwind/native-win32-arm64-msvc': 0.12.0
-      '@stillwind/native-win32-x64-msvc': 0.12.0
+      '@stillwind/native-darwin-arm64': 0.13.0
+      '@stillwind/native-darwin-x64': 0.13.0
+      '@stillwind/native-linux-arm64-gnu': 0.13.0
+      '@stillwind/native-linux-x64-gnu': 0.13.0
+      '@stillwind/native-wasm32-wasi': 0.13.0
+      '@stillwind/native-win32-arm64-msvc': 0.13.0
+      '@stillwind/native-win32-x64-msvc': 0.13.0
 
-  '@stillwind/plugin-iconify@0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
+  '@stillwind/plugin-iconify@0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)':
     dependencies:
       '@iconify/types': 2.0.0
       '@iconify/utils': 3.1.7
-      '@stillwind/config': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      '@stillwind/config': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
       svgo: 4.1.0
     transitivePeerDependencies:
       - '@astrojs/astro2tsx'
@@ -2822,7 +2822,7 @@ snapshots:
       - tailwindcss
       - typescript
 
-  '@stillwind/projection@0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)':
+  '@stillwind/projection@0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       typescript-6: typescript@6.0.3
@@ -3607,11 +3607,11 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  stillwind@0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3):
+  stillwind@0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3):
     dependencies:
-      '@stillwind/config': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
-      '@stillwind/native': 0.12.0
-      '@stillwind/projection': 0.12.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)
+      '@stillwind/config': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)(typescript@6.0.3)
+      '@stillwind/native': 0.13.0
+      '@stillwind/projection': 0.13.0(svelte2tsx@0.7.63(svelte@5.59.2)(typescript@6.0.3))(svelte@5.59.2)
     transitivePeerDependencies:
       - '@astrojs/astro2tsx'
       - '@vue/compiler-dom'
