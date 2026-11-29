@@ -415,6 +415,8 @@ async fn push_subscriptions_crud() {
         auth: "auth1".into(),
         label: Some("Chrome".into()),
         created_at: t(10),
+        last_success_at: None,
+        last_error: None,
     };
     let sub2 = countersign_core::PushSubscription {
         id: "sub-2".into(),
@@ -424,12 +426,36 @@ async fn push_subscriptions_crud() {
         auth: "auth2".into(),
         label: None,
         created_at: t(20),
+        last_success_at: None,
+        last_error: None,
     };
-    store.save_push_subscription(&sub1).await.unwrap();
-    store.save_push_subscription(&sub2).await.unwrap();
+    assert_eq!(store.save_push_subscription(&sub1).await.unwrap(), "sub-1");
+    assert_eq!(store.save_push_subscription(&sub2).await.unwrap(), "sub-2");
 
     assert_eq!(store.list_push_subscriptions(None).await.unwrap().len(), 2);
     assert_eq!(store.list_push_subscriptions(Some(&alice)).await.unwrap(), vec![sub1.clone()]);
+
+    // Only the owner renames.
+    assert!(!store.rename_push_subscription(&bob(), "sub-1", Some("Mine")).await.unwrap());
+    assert!(store.rename_push_subscription(&alice, "sub-1", Some("Laptop")).await.unwrap());
+
+    // Results are recorded per endpoint; a success clears the error.
+    store.record_push_result("https://push.example/1", t(30), Some("rejected (403)")).await.unwrap();
+    let got = &store.list_push_subscriptions(Some(&alice)).await.unwrap()[0];
+    assert_eq!(
+        (got.label.as_deref(), got.last_error.as_deref(), got.last_success_at),
+        (Some("Laptop"), Some("rejected (403)"), None)
+    );
+    store.record_push_result("https://push.example/1", t(40), None).await.unwrap();
+    let got = &store.list_push_subscriptions(Some(&alice)).await.unwrap()[0];
+    assert_eq!((got.last_error.as_deref(), got.last_success_at), (None, Some(t(40))));
+
+    // Subscribing the same endpoint again keeps the id and starts clean.
+    let again =
+        countersign_core::PushSubscription { id: "sub-new".into(), label: Some("Again".into()), ..sub1.clone() };
+    assert_eq!(store.save_push_subscription(&again).await.unwrap(), "sub-1");
+    let got = &store.list_push_subscriptions(Some(&alice)).await.unwrap()[0];
+    assert_eq!((got.id.as_str(), got.label.as_deref(), got.last_success_at), ("sub-1", Some("Again"), None));
 
     // Cannot delete someone else's subscription by person + id.
     assert!(!store.delete_push_subscription_for_person(&bob(), "sub-1").await.unwrap());

@@ -4,9 +4,12 @@
   let {
     title,
     description,
+    icon = "check",
   }: {
     title: string;
     description?: string;
+    /** `check` says all is done (green); the others only that nothing is here yet. */
+    icon?: "check" | "bell-off";
   } = $props();
 </script>
 
@@ -17,11 +20,19 @@
 >
   <span
     aria-hidden="true"
-    {...style(
-      "flex mb-3 size-9 items-center justify-center text-good bg-good-soft rounded-full border border-good/20",
-    )}
+    data-icon={icon}
+    {...style("flex mb-3 size-9 items-center justify-center rounded-full border", {
+      "data-[icon=check]:": "text-good bg-good-soft border-good/20",
+      "data-[icon=bell-off]:": "text-muted bg-surface-subtle border-border",
+    })}
   >
-    <span {...style("icon-md icon-lucide--check")}></span>
+    <span
+      data-icon={icon}
+      {...style("icon-md", {
+        "data-[icon=check]:": "icon-lucide--check",
+        "data-[icon=bell-off]:": "icon-lucide--bell-off",
+      })}
+    ></span>
   </span>
   <p {...style("text-foreground text-sm font-medium")}>{title}</p>
   {#if description}

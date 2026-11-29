@@ -1,36 +1,43 @@
+// Shows Web Push notifications and keeps the subscription alive.
+// A classic worker on purpose: its fetches carry same-origin cookies.
+
+const FALLBACK = {
+  title: "Countersign",
+  body: "Open Countersign to review.",
+  url: "/",
+  tag: "countersign",
+};
+
+self.addEventListener("install", () => {
+  void self.skipWaiting();
+});
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
 self.addEventListener("push", (event) => {
-  let payload = {
-    title: "Countersign",
-    body: "Open Countersign to review.",
-    url: "/",
-    tag: "countersign",
-  };
+  let data = { ...FALLBACK };
   if (event.data) {
     try {
       const parsed = event.data.json();
       if (parsed && typeof parsed === "object") {
-        payload = {
-          ...payload,
-          ...parsed,
-        };
+        data = { ...data, ...parsed };
       }
     } catch {
       const text = event.data.text();
       if (text) {
-        payload.body = text;
+        data.body = text;
       }
     }
   }
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
+    self.registration.showNotification(data.title || FALLBACK.title, {
+      body: data.body || "",
+      tag: data.tag,
+      renotify: !!data.tag,
       icon: "/icon.svg",
       badge: "/icon.svg",
-      tag: payload.tag,
-      renotify: true,
-      data: {
-        url: payload.url || "/",
-      },
+      timestamp: typeof data.timestamp === "number" ? data.timestamp : undefined,
+      requireInteraction: !!data.requireInteraction,
+      data: { url: data.url || "/" },
     }),
   );
 });
@@ -38,23 +45,43 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = (event.notification.data && event.notification.data.url) || "/";
-  const targetUrl = new URL(target, self.location.origin).href;
+  const url = new URL(target, self.location.origin).href;
   event.waitUntil(
-    self.clients
-      .matchAll({
-        type: "window",
-        includeUncontrolled: true,
-      })
-      .then((clients) => {
-        for (const client of clients) {
-          if (client.url === targetUrl && "focus" in client) {
-            return client.focus();
-          }
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const w of windows) {
+        if (new URL(w.url).origin === self.location.origin) {
+          await w.focus();
+          // Let the page reload its data and go there: focusing a tab that
+          // already shows the URL would keep what it showed before.
+          w.postMessage({ type: "open", url });
+          return;
         }
-        if (self.clients.openWindow) {
-          return self.clients.openWindow(targetUrl);
-        }
-        return undefined;
-      }),
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
+});
+
+// Browsers may rotate subscriptions; register the new one in place of the old.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      const old = event.oldSubscription;
+      const sub =
+        event.newSubscription ??
+        (await self.registration.pushManager.subscribe(
+          old ? old.options : { userVisibleOnly: true },
+        ));
+      await fetch("/devices/renew", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subscription: sub.toJSON(),
+          old_endpoint: old ? old.endpoint : undefined,
+        }),
+      });
+    })(),
   );
 });

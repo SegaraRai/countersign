@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { goto, invalidateAll } from "$app/navigation";
   import { page } from "$app/state";
   import { style } from "stillwind/svelte";
+  import { onMount } from "svelte";
 
   import Logo from "#lib/components/Logo.svelte";
   import ThemeToggle from "#lib/components/ThemeToggle.svelte";
@@ -9,11 +11,12 @@
 
   let { data, children }: LayoutProps = $props();
 
-  type NavKey = "requests" | "link" | "admin";
+  type NavKey = "requests" | "devices" | "link" | "admin";
 
   const links = $derived(
     [
       { href: "/", label: "Requests", key: "requests" as NavKey, show: true },
+      { href: "/devices", label: "Devices", key: "devices" as NavKey, show: true },
       { href: "/link", label: "Chat account", key: "link" as NavKey, show: true },
       { href: "/admin", label: "People", key: "admin" as NavKey, show: data.me?.oversees ?? false },
     ].filter((l) => l.show),
@@ -24,10 +27,45 @@
     return href === "/" ? path === "/" || path.startsWith("/requests/") : path.startsWith(href);
   }
 
+  // A notification was clicked while this window was open (see static/sw.js):
+  // reload the data so what it is about shows, even on the same page.
+  onMount(() => {
+    const sw = navigator.serviceWorker;
+    if (!sw) {
+      return;
+    }
+    const onMessage = async (e: MessageEvent) => {
+      const msg = e.data as { type?: unknown; url?: unknown } | null;
+      if (msg?.type !== "open" || typeof msg.url !== "string") {
+        return;
+      }
+      const url = new URL(msg.url, location.href);
+      if (url.origin !== location.origin) {
+        return;
+      }
+      if (url.pathname === location.pathname && url.search === location.search) {
+        // Same page: a hash-only navigation would not run `load`.
+        await invalidateAll();
+        if (url.hash !== location.hash) {
+          await goto(url.hash || url.pathname, { replaceState: true });
+        }
+      } else {
+        await goto(url.pathname + url.search + url.hash);
+      }
+      if (url.hash) {
+        document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
+      }
+    };
+    sw.addEventListener("message", onMessage);
+    sw.startMessages();
+    return () => sw.removeEventListener("message", onMessage);
+  });
+
   const initial = $derived((data.me?.name[0] ?? "?").toUpperCase());
 
   const navIcon = style("icon-sm shrink-0", {
     "data-[icon=requests]:": "icon-lucide--inbox",
+    "data-[icon=devices]:": "icon-lucide--bell",
     "data-[icon=link]:": "icon-lucide--message-square",
     "data-[icon=admin]:": "icon-lucide--users",
   });

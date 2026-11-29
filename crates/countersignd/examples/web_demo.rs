@@ -303,6 +303,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     daemon.web.auth = Some(Arc::new(DemoIdp));
     // A fixed key, so restarting keeps you signed in.
     daemon.web.key = axum_extra::extract::cookie::Key::from(&[7; 64]);
+    #[cfg(feature = "channel-webpush")]
+    {
+        daemon.web.push = Some(demo_push(&daemon, public_url)?);
+    }
     if dev_origin.is_none() {
         daemon.web.pages = countersignd::web::Pages::start(&daemon.web).await?;
     }
@@ -370,6 +374,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!("open {public_url}");
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+/// Web Push for the devices page. The key is kept in the temp directory, so
+/// browsers stay subscribed across restarts. Only test pushes are sent: the
+/// demo does not notify about requests.
+#[cfg(feature = "channel-webpush")]
+fn demo_push(
+    daemon: &Daemon,
+    public_url: &str,
+) -> Result<Arc<dyn countersignd::web::WebPush>, Box<dyn std::error::Error>> {
+    use countersign_channel_webpush::{VapidKey, WebPushChannel, WebPushConfig};
+    let file = std::env::temp_dir().join("countersign-web-demo-vapid.key");
+    let vapid = if let Some(k) = std::fs::read_to_string(&file).ok().and_then(|t| VapidKey::parse(&t)) {
+        k
+    } else {
+        let k = VapidKey::generate()?;
+        std::fs::write(&file, k.to_token())?;
+        k
+    };
+    let config = WebPushConfig { vapid_key_file: file, subject: None, details: false };
+    let nobody: countersign_channel_webpush::RecipientResolver = Arc::new(|_, _| Box::pin(async { BTreeSet::new() }));
+    let subject =
+        if public_url.starts_with("https://") { public_url.to_owned() } else { "mailto:demo@example.com".to_owned() };
+    let ch = WebPushChannel::new("webpush".into(), config, vapid, &subject, Arc::clone(daemon.engine.store()), nobody)?;
+    Ok(Arc::new(ch))
 }
 
 /// The UI API for the Vite dev server, which forwards the browser's

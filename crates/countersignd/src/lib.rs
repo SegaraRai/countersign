@@ -142,19 +142,17 @@ pub fn build_backends(config: &Config, store: &Arc<dyn Store>) -> Result<Vec<Arc
         .collect()
 }
 
-/// Channels built from configuration, plus the VAPID public key if Web Push is enabled.
+/// Channels built from configuration, plus the Web Push channel for the
+/// devices page if one is configured.
 pub struct BuiltChannels {
     pub channels: Vec<Arc<dyn Channel>>,
-    pub vapid_public_key: Option<String>,
+    pub push: Option<Arc<dyn web::WebPush>>,
 }
 
 impl std::fmt::Debug for BuiltChannels {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let names: Vec<_> = self.channels.iter().map(|c| c.name().to_string()).collect();
-        f.debug_struct("BuiltChannels")
-            .field("channels", &names)
-            .field("webpush", &self.vapid_public_key.is_some())
-            .finish()
+        f.debug_struct("BuiltChannels").field("channels", &names).field("webpush", &self.push.is_some()).finish()
     }
 }
 
@@ -164,7 +162,7 @@ pub fn build_channels(
     store: Option<&Arc<dyn Store>>,
     engine: Option<&Arc<Engine>>,
 ) -> Result<BuiltChannels, BuildError> {
-    let mut vapid_public_key = None;
+    let mut push: Option<Arc<dyn web::WebPush>> = None;
     let mut out = Vec::with_capacity(config.channels.len());
     for (name, cc) in &config.channels {
         let ch: Arc<dyn Channel> = match cc {
@@ -211,7 +209,6 @@ pub fn build_channels(
                         .into(),
                     ),
                 })?;
-                vapid_public_key = Some(vapid.public_key_base64url().to_owned());
                 let store = store.cloned().ok_or_else(|| BuildError::Channel {
                     name: name.to_string(),
                     source: countersign_core::ChannelError::Other("webpush requires a store".into()),
@@ -220,35 +217,7 @@ pub fn build_channels(
                     name: name.to_string(),
                     source: countersign_core::ChannelError::Other("webpush requires an engine".into()),
                 })?;
-                let resolver: countersign_channel_webpush::RecipientResolver = Arc::new(move |item, now| {
-                    let engine = Arc::clone(&engine);
-                    let approval = match item {
-                        countersign_core::Item::Approval(r) => Some(r.clone()),
-                        countersign_core::Item::Question(_) => None,
-                    };
-                    let question = match item {
-                        countersign_core::Item::Question(q) => Some(q.clone()),
-                        countersign_core::Item::Approval(_) => None,
-                    };
-                    Box::pin(async move {
-                        let Ok((rules, standing)) = engine.standing().await else {
-                            return std::collections::BTreeSet::new();
-                        };
-                        let roster = rules.roster(&standing, now);
-                        let mut eligible = std::collections::BTreeSet::new();
-                        for actor in roster.directory.actors().filter(|a| a.is_person()) {
-                            let ok = match (&approval, &question) {
-                                (Some(r), _) => r.eligible(&roster, &actor.id).is_ok(),
-                                (_, Some(q)) => q.eligible(&roster, &actor.id).is_ok(),
-                                _ => false,
-                            };
-                            if ok {
-                                eligible.insert(actor.id.clone());
-                            }
-                        }
-                        eligible
-                    })
-                });
+                let resolver = webpush_recipients(engine);
                 let ch = countersign_channel_webpush::WebPushChannel::new(
                     name.clone(),
                     c.clone(),
@@ -258,12 +227,49 @@ pub fn build_channels(
                     resolver,
                 )
                 .map_err(|source| BuildError::Channel { name: name.to_string(), source })?;
-                Arc::new(ch)
+                let ch = Arc::new(ch);
+                push = Some(Arc::clone(&ch) as Arc<dyn web::WebPush>);
+                ch
             }
         };
         out.push(ch);
     }
-    Ok(BuiltChannels { channels: out, vapid_public_key })
+    Ok(BuiltChannels { channels: out, push })
+}
+
+/// The active persons eligible to decide an approval or answer a question,
+/// whom Web Push notifies.
+#[cfg(feature = "channel-webpush")]
+fn webpush_recipients(engine: Arc<Engine>) -> countersign_channel_webpush::RecipientResolver {
+    Arc::new(move |item, now| {
+        let engine = Arc::clone(&engine);
+        let approval = match item {
+            countersign_core::Item::Approval(r) => Some(r.clone()),
+            countersign_core::Item::Question(_) => None,
+        };
+        let question = match item {
+            countersign_core::Item::Question(q) => Some(q.clone()),
+            countersign_core::Item::Approval(_) => None,
+        };
+        Box::pin(async move {
+            let Ok((rules, standing)) = engine.standing().await else {
+                return std::collections::BTreeSet::new();
+            };
+            let roster = rules.roster(&standing, now);
+            let mut eligible = std::collections::BTreeSet::new();
+            for actor in roster.directory.actors().filter(|a| a.is_person()) {
+                let ok = match (&approval, &question) {
+                    (Some(r), _) => r.eligible(&roster, &actor.id).is_ok(),
+                    (_, Some(q)) => q.eligible(&roster, &actor.id).is_ok(),
+                    _ => false,
+                };
+                if ok {
+                    eligible.insert(actor.id.clone());
+                }
+            }
+            eligible
+        })
+    })
 }
 
 /// Everything the daemon runs.
@@ -294,8 +300,8 @@ impl Daemon {
         let metrics = Arc::new(metrics::Metrics::default());
         let engine =
             Arc::new(Engine::with_metrics(Arc::clone(&store), backends, rules_from(config), Arc::clone(&metrics)));
-        let BuiltChannels { channels, vapid_public_key } = build_channels(config, Some(&store), Some(&engine))?;
-        let mut daemon = Self::with_engine(config, store, engine, channels, vapid_public_key, metrics)?;
+        let BuiltChannels { channels, push } = build_channels(config, Some(&store), Some(&engine))?;
+        let mut daemon = Self::with_engine(config, store, engine, channels, push, metrics)?;
         daemon.web.auth = build_authenticator(config)?;
         daemon.web.key = session_key(config)?;
         daemon.web.pages = web::Pages::start(&daemon.web).await?;
@@ -322,7 +328,7 @@ impl Daemon {
         store: Arc<dyn Store>,
         engine: Arc<Engine>,
         channels: Vec<Arc<dyn Channel>>,
-        vapid_public_key: Option<String>,
+        push: Option<Arc<dyn web::WebPush>>,
         metrics: Arc<metrics::Metrics>,
     ) -> Result<Self, BuildError> {
         let interactive = channels.iter().filter(|c| c.capabilities().interactive).cloned().collect();
@@ -349,7 +355,7 @@ impl Daemon {
                 public_origin: web::origin_of(&config.server.public_url),
             }),
             pages: None,
-            vapid_public_key,
+            push,
         };
         let intake = match &config.intake {
             Some(i) => {

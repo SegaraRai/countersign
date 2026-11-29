@@ -26,6 +26,7 @@
 mod api;
 mod auth;
 mod pages;
+mod push;
 mod session;
 mod ui;
 
@@ -37,7 +38,7 @@ use axum::extract::{FromRef, Request as HttpRequest};
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, post};
+use axum::routing::{get, post};
 use axum_extra::extract::cookie::Key;
 use serde::Serialize;
 
@@ -47,6 +48,7 @@ use crate::engine::{Engine, EngineError};
 use crate::link::LinkCodes;
 
 pub use pages::{Pages, PagesError, UI_ORIGIN, built_in as pages_built_in, origin_of, visit_context};
+pub use push::WebPush;
 pub use ui::ui_router;
 
 /// Settings for the web layer, derived from `[server]`.
@@ -70,8 +72,8 @@ pub struct AppState {
     /// The pages, once started ([`Pages::start`]). Without them only
     /// sign-in, the JSON API and `/healthz` answer.
     pub pages: Option<Pages>,
-    /// Base64url-encoded VAPID P-256 public key when Web Push is configured.
-    pub vapid_public_key: Option<String>,
+    /// The Web Push channel, when one is configured.
+    pub push: Option<Arc<dyn WebPush>>,
 }
 
 impl std::fmt::Debug for AppState {
@@ -79,6 +81,7 @@ impl std::fmt::Debug for AppState {
         f.debug_struct("AppState")
             .field("settings", &self.settings)
             .field("pages", &self.pages.is_some())
+            .field("push", &self.push.is_some())
             .finish_non_exhaustive()
     }
 }
@@ -103,9 +106,6 @@ pub fn router(state: AppState) -> Router {
         .route("/api/questions", get(api::questions))
         .route("/api/questions/{id}", get(api::question))
         .route("/api/questions/{id}/answer", post(api::answer))
-        .route("/api/push/config", get(api::push_config))
-        .route("/api/push/subscriptions", post(api::push_subscribe))
-        .route("/api/push/subscriptions/{id}", delete(api::push_unsubscribe))
         .route("/healthz", get(|| async { "ok" }))
         .with_state(state);
     let app = match pages {

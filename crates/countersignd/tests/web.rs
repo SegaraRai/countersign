@@ -773,6 +773,97 @@ async fn chat_accounts_link_with_one_time_codes_and_decide_at_linked_assurance()
     assert_eq!(*s.backend.state.lock().unwrap(), "active");
 }
 
+/// Web Push without a push service: records what it was asked to send.
+#[derive(Default)]
+struct FakePush {
+    sent: Mutex<Vec<(String, String)>>,
+}
+
+#[async_trait]
+impl web::WebPush for FakePush {
+    fn public_key(&self) -> &'static str {
+        "BPUBLIC"
+    }
+
+    async fn test(&self, sub: &countersign_core::PushSubscription, web_url: &str) -> Result<(), String> {
+        self.sent.lock().unwrap().push((sub.endpoint.clone(), web_url.to_owned()));
+        Ok(())
+    }
+}
+
+fn subscription_form(endpoint: &str, name: &str, old: Option<&str>) -> String {
+    let sub = serde_json::json!({ "endpoint": endpoint, "keys": { "p256dh": "P", "auth": "A" } }).to_string();
+    let enc = |v: &str| {
+        v.bytes()
+            .map(|b| if b.is_ascii_alphanumeric() { (b as char).to_string() } else { format!("%{b:02X}") })
+            .collect::<String>()
+    };
+    let form = format!("subscription={}&name={}", enc(&sub), enc(name));
+    match old {
+        Some(o) => format!("{form}&old_endpoint={}", enc(o)),
+        None => form,
+    }
+}
+
+#[tokio::test]
+async fn devices_subscribe_rename_test_renew_and_remove() {
+    let mut s = setup("web").await;
+    let mut b = s.browser();
+    b.login("oidc:idp%23bob", None, "/devices").await;
+
+    // Without a Web Push channel there is nothing to subscribe to.
+    let p = b.ui_get("/devices").await;
+    assert_eq!(p.json()["vapid_public_key"], Value::Null);
+    let first = subscription_form("https://8.8.8.8/push/1", "Laptop", None);
+    assert_eq!(b.ui_post("/devices/subscribe", &first).await.status, StatusCode::NOT_FOUND);
+
+    let push = Arc::new(FakePush::default());
+    s.daemon.web.push = Some(Arc::clone(&push) as Arc<dyn web::WebPush>);
+    let b = Browser { ui: web::ui_router(s.daemon.web.clone()), ..b };
+    assert_eq!(b.ui_get("/devices").await.json()["vapid_public_key"], "BPUBLIC");
+
+    // Only from this site, and only to public https endpoints.
+    let p = b.ui(Method::POST, "/devices/subscribe", Some(&first), Some("https://evil.example")).await;
+    assert_eq!(p.status, StatusCode::FORBIDDEN);
+    let local = subscription_form("https://127.0.0.1/push", "Laptop", None);
+    assert_eq!(b.ui_post("/devices/subscribe", &local).await.status, StatusCode::BAD_REQUEST);
+
+    let p = b.ui_post("/devices/subscribe", &first).await;
+    assert_eq!(p.status, StatusCode::OK, "{}", p.body);
+    let id = p.json()["id"].as_str().unwrap().to_owned();
+    assert_eq!(p.json()["endpoint_host"], "8.8.8.8");
+
+    assert_eq!(b.ui_post(&format!("/devices/{id}/rename"), "name=Work+laptop").await.status, StatusCode::OK);
+    assert_eq!(b.ui_post("/devices/nope/rename", "name=x").await.status, StatusCode::NOT_FOUND);
+    assert_eq!(b.ui_post(&format!("/devices/{id}/test"), "").await.status, StatusCode::OK);
+    assert_eq!(
+        push.sent.lock().unwrap().as_slice(),
+        [("https://8.8.8.8/push/1".to_owned(), format!("{ORIGIN}/devices"))]
+    );
+
+    // Someone else neither sees nor touches it.
+    let mut carol = s.browser();
+    carol.login("oidc:idp%23carol", None, "/devices").await;
+    let carol = Browser { ui: web::ui_router(s.daemon.web.clone()), ..carol };
+    assert_eq!(carol.ui_get("/devices").await.json()["devices"], serde_json::json!([]));
+    assert_eq!(carol.ui_post(&format!("/devices/{id}/delete"), "").await.status, StatusCode::NOT_FOUND);
+
+    // The service worker renews: the new subscription replaces the old and keeps its name.
+    let renewed = subscription_form("https://8.8.8.8/push/2", "", Some("https://8.8.8.8/push/1"));
+    let p = b.ui_post("/devices/subscribe", &renewed).await;
+    assert_eq!(p.status, StatusCode::OK, "{}", p.body);
+    let new_id = p.json()["id"].as_str().unwrap().to_owned();
+    let list = b.ui_get("/devices").await.json()["devices"].clone();
+    assert_eq!(list.as_array().unwrap().len(), 1, "{list}");
+    assert_eq!(
+        (list[0]["name"].as_str(), list[0]["endpoint"].as_str()),
+        (Some("Work laptop"), Some("https://8.8.8.8/push/2"))
+    );
+
+    assert_eq!(b.ui_post(&format!("/devices/{new_id}/delete"), "").await.status, StatusCode::OK);
+    assert_eq!(b.ui_get("/devices").await.json()["devices"], serde_json::json!([]));
+}
+
 #[tokio::test]
 async fn chat_approvals_are_refused_when_the_policy_needs_more_than_linked() {
     let s = setup("web").await;

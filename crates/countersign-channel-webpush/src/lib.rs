@@ -34,7 +34,8 @@ use serde_json::json;
 
 use countersign_core::present::{Audience, Presentation};
 use countersign_core::{
-    ActorId, Channel, ChannelCaps, ChannelError, ChannelName, DomainEvent, Item, MessageRef, Notification, Store,
+    ActorId, Channel, ChannelCaps, ChannelError, ChannelName, DomainEvent, Item, MessageRef, Notification,
+    PushSubscription, Store,
 };
 
 pub use crate::vapid::VapidKey;
@@ -121,9 +122,104 @@ impl WebPushChannel {
             "url": n.web_url,
             "tag": format!("countersign-{}", n.item.id()),
             "kind": n.item.kind(),
+            "timestamp": Timestamp::now().as_millisecond(),
+            // Someone has to decide: keep it on screen until they do.
+            "requireInteraction": true,
         })
         .to_string()
         .into_bytes()
+    }
+}
+
+/// How one push went.
+enum Delivery {
+    Sent,
+    /// The browser unsubscribed; the subscription was removed.
+    Gone,
+    /// Worth trying again later.
+    Retry(String),
+    Failed(String),
+}
+
+impl WebPushChannel {
+    /// Push `payload` to one browser and record how it went.
+    async fn deliver(&self, sub: &PushSubscription, payload: &[u8], ttl: u64, now: Timestamp) -> Delivery {
+        let delivery = self.send(sub, payload, ttl, now).await;
+        let error = match &delivery {
+            Delivery::Sent => None,
+            Delivery::Gone => return delivery,
+            Delivery::Retry(e) | Delivery::Failed(e) => Some(e.as_str()),
+        };
+        if let Err(e) = self.store.record_push_result(&sub.endpoint, now, error).await {
+            tracing::warn!(channel = %self.name, error = %e, "recording a Web Push result failed");
+        }
+        delivery
+    }
+
+    async fn send(&self, sub: &PushSubscription, payload: &[u8], ttl: u64, now: Timestamp) -> Delivery {
+        let Some(aud) = vapid::origin_of(&sub.endpoint) else {
+            tracing::warn!(channel = %self.name, person = %sub.person, "ignoring non-HTTPS or invalid push endpoint");
+            return Delivery::Failed("The push endpoint is not a valid https:// URL.".into());
+        };
+        let encrypted = match crypto::encrypt(&sub.p256dh, &sub.auth, payload) {
+            Ok(b) => b,
+            Err(e) => {
+                tracing::warn!(channel = %self.name, person = %sub.person, error = %e, "invalid push subscription keys");
+                return Delivery::Failed("The browser's push keys are invalid.".into());
+            }
+        };
+        let auth_header = self.vapid.authorization_header(&aud, &self.subject, now);
+        let resp = self
+            .http
+            .post(&sub.endpoint)
+            .header("Authorization", auth_header)
+            .header("Content-Encoding", "aes128gcm")
+            .header("Content-Type", "application/octet-stream")
+            .header("TTL", ttl.to_string())
+            .header("Urgency", "high")
+            .body(encrypted)
+            .send()
+            .await;
+        match resp {
+            Ok(r) if r.status().is_success() => Delivery::Sent,
+            Ok(r) if r.status() == StatusCode::GONE || r.status() == StatusCode::NOT_FOUND => {
+                tracing::info!(channel = %self.name, person = %sub.person, "removing expired Web Push subscription");
+                let _ = self.store.delete_push_subscription(&sub.endpoint).await;
+                Delivery::Gone
+            }
+            Ok(r) if r.status() == StatusCode::TOO_MANY_REQUESTS || r.status().is_server_error() => {
+                tracing::warn!(channel = %self.name, person = %sub.person, status = %r.status(), "Web Push temporary failure");
+                Delivery::Retry(format!("The push service is unavailable ({}).", r.status().as_u16()))
+            }
+            Ok(r) => {
+                tracing::warn!(channel = %self.name, person = %sub.person, status = %r.status(), "Web Push rejected");
+                Delivery::Failed(format!("The push service rejected it ({}).", r.status().as_u16()))
+            }
+            Err(e) => {
+                tracing::warn!(channel = %self.name, person = %sub.person, error = %e, "Web Push network error");
+                Delivery::Retry("The push service could not be reached.".into())
+            }
+        }
+    }
+
+    /// Send a test notification to one browser, for the devices page.
+    pub async fn test(&self, sub: &PushSubscription, web_url: &str) -> Result<(), String> {
+        let now = Timestamp::now();
+        let payload = json!({
+            "title": "Countersign test",
+            "body": "Notifications reach this device.",
+            "url": web_url,
+            "tag": format!("countersign-test-{}", sub.id),
+            "kind": "test",
+            "timestamp": now.as_millisecond(),
+        })
+        .to_string()
+        .into_bytes();
+        match self.deliver(sub, &payload, 60, now).await {
+            Delivery::Sent => Ok(()),
+            Delivery::Gone => Err("The browser no longer accepts pushes; it was removed.".into()),
+            Delivery::Retry(e) | Delivery::Failed(e) => Err(e),
+        }
     }
 }
 
@@ -169,49 +265,10 @@ impl Channel for WebPushChannel {
         let mut any_sent = false;
 
         for sub in targets {
-            let Some(aud) = vapid::origin_of(&sub.endpoint) else {
-                tracing::warn!(channel = %self.name, person = %sub.person, "ignoring non-HTTPS or invalid push endpoint");
-                continue;
-            };
-            let encrypted = match crypto::encrypt(&sub.p256dh, &sub.auth, &payload) {
-                Ok(b) => b,
-                Err(e) => {
-                    tracing::warn!(channel = %self.name, person = %sub.person, error = %e, "invalid push subscription keys");
-                    continue;
-                }
-            };
-            let auth_header = self.vapid.authorization_header(&aud, &self.subject, now);
-            let resp = self
-                .http
-                .post(&sub.endpoint)
-                .header("Authorization", auth_header)
-                .header("Content-Encoding", "aes128gcm")
-                .header("Content-Type", "application/octet-stream")
-                .header("TTL", ttl.to_string())
-                .header("Urgency", "high")
-                .body(encrypted)
-                .send()
-                .await;
-
-            match resp {
-                Ok(r) if r.status().is_success() => {
-                    any_sent = true;
-                }
-                Ok(r) if r.status() == StatusCode::GONE || r.status() == StatusCode::NOT_FOUND => {
-                    tracing::info!(channel = %self.name, person = %sub.person, "removing expired Web Push subscription");
-                    let _ = self.store.delete_push_subscription(&sub.endpoint).await;
-                }
-                Ok(r) if r.status() == StatusCode::TOO_MANY_REQUESTS || r.status().is_server_error() => {
-                    tracing::warn!(channel = %self.name, person = %sub.person, status = %r.status(), "Web Push temporary failure");
-                    any_retryable = true;
-                }
-                Ok(r) => {
-                    tracing::warn!(channel = %self.name, person = %sub.person, status = %r.status(), "Web Push rejected");
-                }
-                Err(e) => {
-                    tracing::warn!(channel = %self.name, person = %sub.person, error = %e, "Web Push network error");
-                    any_retryable = true;
-                }
+            match self.deliver(&sub, &payload, ttl, now).await {
+                Delivery::Sent => any_sent = true,
+                Delivery::Retry(_) => any_retryable = true,
+                Delivery::Gone | Delivery::Failed(_) => {}
             }
         }
 
@@ -241,31 +298,13 @@ impl Channel for WebPushChannel {
             "url": notice.web_url,
             "tag": format!("countersign-admin-{}", notice.event_id),
             "kind": "admin-notice",
+            "timestamp": now.as_millisecond(),
         })
         .to_string()
         .into_bytes();
 
         for sub in subs {
-            let Some(aud) = vapid::origin_of(&sub.endpoint) else { continue };
-            let Ok(encrypted) = crypto::encrypt(&sub.p256dh, &sub.auth, &payload) else { continue };
-            let auth_header = self.vapid.authorization_header(&aud, &self.subject, now);
-            match self
-                .http
-                .post(&sub.endpoint)
-                .header("Authorization", auth_header)
-                .header("Content-Encoding", "aes128gcm")
-                .header("Content-Type", "application/octet-stream")
-                .header("TTL", "3600")
-                .header("Urgency", "high")
-                .body(encrypted)
-                .send()
-                .await
-            {
-                Ok(r) if r.status() == StatusCode::GONE || r.status() == StatusCode::NOT_FOUND => {
-                    let _ = self.store.delete_push_subscription(&sub.endpoint).await;
-                }
-                _ => {}
-            }
+            self.deliver(&sub, &payload, 3600, now).await;
         }
         Ok(())
     }

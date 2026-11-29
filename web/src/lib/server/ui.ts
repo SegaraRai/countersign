@@ -76,25 +76,41 @@ export async function maybe<T>(path: string): Promise<T | null> {
   error(res.status, p.message);
 }
 
+/** POST `params` as a form to `path`, as is. */
+export function post(path: string, params: URLSearchParams): Promise<Response> {
+  return ui(path, {
+    method: "POST",
+    body: params,
+  });
+}
+
 /**
- * POST the form of the action named `form` to `path`. Returns the API's
- * JSON, or a failure the page shows next to that form. A change that needs
- * a fresh sign-in sends the browser to sign in again.
+ * POST the form of the action named `form` to `path` (or to the path
+ * worked out from the form). Returns the API's JSON, or a failure the page
+ * shows next to that form. A change that needs a fresh sign-in sends the
+ * browser to sign in again.
  */
 export async function act<T = { ok: true }>(
   event: Pick<RequestEvent, "url" | "request">,
-  form: string,
-  path: string,
+  form: string | ((data: FormData) => string),
+  path: string | ((data: FormData) => string),
 ) {
+  const data = await event.request.formData();
   const params = new URLSearchParams();
-  for (const [k, v] of (await event.request.formData()).entries()) {
+  for (const [k, v] of data.entries()) {
     if (typeof v === "string") {
       params.append(k, v);
     }
   }
-  const res = await ui(path, { method: "POST", body: params });
+  if (typeof form === "function") {
+    form = form(data);
+  }
+  const res = await post(typeof path === "function" ? path(data) : path, params);
   if (res.ok) {
-    return { form, done: (await res.json()) as T };
+    return {
+      form,
+      done: (await res.json()) as T,
+    };
   }
   const p = await problem(res);
   if (p.error === "fresh_auth_required" && p.login) {
@@ -103,5 +119,8 @@ export async function act<T = { ok: true }>(
   if (p.error === "unauthenticated") {
     redirect(303, loginUrl(event.url));
   }
-  return fail(res.status, { form, error: p.message });
+  return fail(res.status, {
+    form,
+    error: p.message,
+  });
 }

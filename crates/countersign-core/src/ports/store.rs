@@ -61,6 +61,12 @@ pub struct PushSubscription {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     pub created_at: Timestamp,
+    /// When a push last reached the browser's push service.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_success_at: Option<Timestamp>,
+    /// Why the last push did not, when it did not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_error: Option<String>,
 }
 
 /// Something an admin did, kept as an audit record.
@@ -185,9 +191,26 @@ pub trait Store: Send + Sync {
         Ok(Standing { suspended: self.suspensions().await?, idp: self.idp_snapshots().await? })
     }
 
-    /// Save or update a browser Web Push subscription for a person.
-    async fn save_push_subscription(&self, sub: &PushSubscription) -> Result<(), StoreError> {
-        let _ = sub;
+    /// Save a browser Web Push subscription for a person. A subscription
+    /// with the same endpoint is replaced but keeps its id, which is returned.
+    async fn save_push_subscription(&self, sub: &PushSubscription) -> Result<String, StoreError> {
+        Ok(sub.id.clone())
+    }
+
+    /// Rename one of `person`'s Web Push subscriptions.
+    async fn rename_push_subscription(
+        &self,
+        person: &ActorId,
+        id: &str,
+        label: Option<&str>,
+    ) -> Result<bool, StoreError> {
+        let _ = (person, id, label);
+        Ok(false)
+    }
+
+    /// Record how a push to `endpoint` went: `error` is `None` on success.
+    async fn record_push_result(&self, endpoint: &str, at: Timestamp, error: Option<&str>) -> Result<(), StoreError> {
+        let _ = (endpoint, at, error);
         Ok(())
     }
 

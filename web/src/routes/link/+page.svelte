@@ -5,13 +5,12 @@
   import Banner from "#lib/components/Banner.svelte";
   import Button from "#lib/components/Button.svelte";
   import PageHeader from "#lib/components/PageHeader.svelte";
-  import PushNotifications from "#lib/components/PushNotifications.svelte";
   import Time from "#lib/components/Time.svelte";
   import { Submission } from "#lib/submit.svelte.ts";
 
   import type { PageProps } from "./$types";
 
-  let { data, form }: PageProps = $props();
+  let { form }: PageProps = $props();
 
   const issuing = new Submission();
   const code = $derived(form && "done" in form ? form.done : null);
@@ -126,7 +125,3 @@
     </form>
   </section>
 </div>
-
-{#if data.me}
-  <PushNotifications csrf={data.me.csrf} />
-{/if}

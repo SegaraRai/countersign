@@ -223,3 +223,20 @@ export interface Notice {
   body: string;
   detail?: string;
 }
+
+/** A browser subscribed to Web Push (`/devices`). */
+export interface Device {
+  id: string;
+  name: string;
+  endpoint: string;
+  endpoint_host: string;
+  created_at: string;
+  last_success_at: string | null;
+  last_error: string | null;
+}
+
+export interface Devices {
+  /** Null when Web Push is not configured on the server. */
+  vapid_public_key: string | null;
+  devices: Device[];
+}

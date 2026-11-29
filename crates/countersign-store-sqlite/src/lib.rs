@@ -601,8 +601,9 @@ impl Store for SqliteStore {
             .collect()
     }
 
-    async fn save_push_subscription(&self, sub: &countersign_core::PushSubscription) -> Result<(), StoreError> {
-        sqlx::query(
+    async fn save_push_subscription(&self, sub: &countersign_core::PushSubscription) -> Result<String, StoreError> {
+        // A browser that subscribes again starts with a clean record.
+        let id: String = sqlx::query_scalar(
             "INSERT INTO push_subscriptions (id, actor_id, endpoint, p256dh, auth, label, created_at_ms)
              VALUES (?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT (endpoint) DO UPDATE SET
@@ -610,7 +611,10 @@ impl Store for SqliteStore {
                p256dh = excluded.p256dh,
                auth = excluded.auth,
                label = excluded.label,
-               created_at_ms = excluded.created_at_ms",
+               created_at_ms = excluded.created_at_ms,
+               last_success_at_ms = NULL,
+               last_error = NULL
+             RETURNING id",
         )
         .bind(&sub.id)
         .bind(sub.person.as_str())
@@ -619,9 +623,37 @@ impl Store for SqliteStore {
         .bind(&sub.auth)
         .bind(sub.label.as_deref())
         .bind(ms(sub.created_at))
-        .execute(&self.pool)
+        .fetch_one(&self.pool)
         .await
         .map_err(other)?;
+        Ok(id)
+    }
+
+    async fn rename_push_subscription(
+        &self,
+        person: &ActorId,
+        id: &str,
+        label: Option<&str>,
+    ) -> Result<bool, StoreError> {
+        let done = sqlx::query("UPDATE push_subscriptions SET label = ? WHERE actor_id = ? AND id = ?")
+            .bind(label)
+            .bind(person.as_str())
+            .bind(id)
+            .execute(&self.pool)
+            .await
+            .map_err(other)?;
+        Ok(done.rows_affected() > 0)
+    }
+
+    async fn record_push_result(&self, endpoint: &str, at: Timestamp, error: Option<&str>) -> Result<(), StoreError> {
+        let query = match error {
+            None => sqlx::query(
+                "UPDATE push_subscriptions SET last_success_at_ms = ?, last_error = NULL WHERE endpoint = ?",
+            )
+            .bind(ms(at)),
+            Some(e) => sqlx::query("UPDATE push_subscriptions SET last_error = ? WHERE endpoint = ?").bind(e),
+        };
+        query.bind(endpoint).execute(&self.pool).await.map_err(other)?;
         Ok(())
     }
 
@@ -631,7 +663,7 @@ impl Store for SqliteStore {
     ) -> Result<Vec<countersign_core::PushSubscription>, StoreError> {
         let rows = match person {
             Some(p) => sqlx::query(
-                "SELECT id, actor_id, endpoint, p256dh, auth, label, created_at_ms
+                "SELECT id, actor_id, endpoint, p256dh, auth, label, created_at_ms, last_success_at_ms, last_error
                  FROM push_subscriptions WHERE actor_id = ? ORDER BY created_at_ms DESC",
             )
             .bind(p.as_str())
@@ -639,7 +671,7 @@ impl Store for SqliteStore {
             .await
             .map_err(other)?,
             None => sqlx::query(
-                "SELECT id, actor_id, endpoint, p256dh, auth, label, created_at_ms
+                "SELECT id, actor_id, endpoint, p256dh, auth, label, created_at_ms, last_success_at_ms, last_error
                  FROM push_subscriptions ORDER BY created_at_ms DESC",
             )
             .fetch_all(&self.pool)
@@ -656,6 +688,8 @@ impl Store for SqliteStore {
                     auth: r.get("auth"),
                     label: r.get("label"),
                     created_at: at(r.get("created_at_ms"))?,
+                    last_success_at: r.get::<Option<i64>, _>("last_success_at_ms").map(at).transpose()?,
+                    last_error: r.get("last_error"),
                 })
             })
             .collect()

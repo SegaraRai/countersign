@@ -26,11 +26,13 @@ use countersign_core::present::{Audience, Presentation, Shown, Tone, When};
 use countersign_core::question::REMOVED;
 use countersign_core::text::escape;
 use countersign_core::{
-    ActionIntent, ActorId, ActorKind, AnswerError, AnswerIntent, Assurance, Question, QuestionOutcome, Request,
-    RequestFilter, RequestId, RequestState, Response as Reply, Role, TransitionError, Verdict,
+    ActionIntent, ActorId, ActorKind, AnswerError, AnswerIntent, Assurance, PushSubscription, Question,
+    QuestionOutcome, Request, RequestFilter, RequestId, RequestState, Response as Reply, Role, StoreError,
+    TransitionError, Verdict,
 };
 
 use super::pages::Visit;
+use super::push::{endpoint_host, validate_push_endpoint};
 use super::session::{Session, check_session, login_url, question_access, responds_to, sees_approval, sees_question};
 use super::{AppState, clean_comment, human_error};
 use crate::engine::EngineError;
@@ -50,6 +52,11 @@ pub fn ui_router(state: AppState) -> Router {
         .route("/admin", get(admin))
         .route("/admin/action", post(admin_action))
         .route("/link", post(link))
+        .route("/devices", get(devices))
+        .route("/devices/subscribe", post(subscribe))
+        .route("/devices/{id}/rename", post(rename_device))
+        .route("/devices/{id}/test", post(test_device))
+        .route("/devices/{id}/delete", post(delete_device))
         .route("/notice", get(notice))
         .with_state(state)
 }
@@ -949,6 +956,207 @@ async fn link(State(state): State<AppState>, ctx: Ctx) -> Response {
     let (code, expires) = state.links.issue(&session.person, now);
     info!(person = %session.person, "chat link code issued");
     Json(LinkCode { code, expires }).into_response()
+}
+
+// ------------------------------------------------------------------ devices (Web Push)
+
+#[derive(Debug, Serialize)]
+struct DeviceView {
+    id: String,
+    name: String,
+    /// For the page to recognise this browser's own subscription.
+    endpoint: String,
+    endpoint_host: String,
+    created_at: Timestamp,
+    last_success_at: Option<Timestamp>,
+    last_error: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct Devices {
+    /// The VAPID key to subscribe with; `None` when Web Push is not configured.
+    vapid_public_key: Option<String>,
+    devices: Vec<DeviceView>,
+}
+
+fn device_view(s: PushSubscription) -> DeviceView {
+    DeviceView {
+        id: s.id,
+        name: s.label.unwrap_or_else(|| "Browser".into()),
+        endpoint_host: endpoint_host(&s.endpoint),
+        endpoint: s.endpoint,
+        created_at: s.created_at,
+        last_success_at: s.last_success_at,
+        last_error: s.last_error,
+    }
+}
+
+fn store_failed(e: &StoreError) -> Response {
+    warn!(error = %e, "push subscription store failed");
+    error(StatusCode::INTERNAL_SERVER_ERROR, "store", "Something went wrong; try again.")
+}
+
+fn no_device() -> Response {
+    error(StatusCode::NOT_FOUND, "not_found", "No such device.")
+}
+
+fn push_disabled() -> Response {
+    error(StatusCode::NOT_FOUND, "disabled", "Web Push is not configured on this server.")
+}
+
+/// A device name as typed: trimmed, at most 100 characters, none when blank.
+fn device_name(name: Option<&str>) -> Option<String> {
+    name.map(str::trim).filter(|s| !s.is_empty()).map(|s| s.chars().take(100).collect())
+}
+
+async fn devices(State(state): State<AppState>, ctx: Ctx) -> Response {
+    let session = match signed_in(&state, &ctx, Timestamp::now()).await {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    match state.engine.store().list_push_subscriptions(Some(&session.person)).await {
+        Ok(list) => Json(Devices {
+            vapid_public_key: state.push.as_ref().map(|p| p.public_key().to_owned()),
+            devices: list.into_iter().map(device_view).collect(),
+        })
+        .into_response(),
+        Err(e) => store_failed(&e),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct SubscribeForm {
+    /// `PushSubscription.toJSON()` from the browser.
+    subscription: String,
+    #[serde(default)]
+    name: Option<String>,
+    /// The subscription this one renews (`pushsubscriptionchange`), if any.
+    #[serde(default)]
+    old_endpoint: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct BrowserSubscription {
+    endpoint: String,
+    keys: BrowserKeys,
+}
+
+#[derive(Debug, Deserialize)]
+struct BrowserKeys {
+    p256dh: String,
+    auth: String,
+}
+
+async fn subscribe(State(state): State<AppState>, ctx: Ctx, Form(form): Form<SubscribeForm>) -> Response {
+    let now = Timestamp::now();
+    let session = match acting(&state, &ctx, now).await {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    if state.push.is_none() {
+        return push_disabled();
+    }
+    let Ok(sub) = serde_json::from_str::<BrowserSubscription>(&form.subscription) else {
+        return error(StatusCode::BAD_REQUEST, "invalid", "The browser returned an incomplete push subscription.");
+    };
+    let endpoint = sub.endpoint.trim();
+    if let Err(msg) = validate_push_endpoint(endpoint).await {
+        return error(StatusCode::BAD_REQUEST, "invalid_endpoint", msg);
+    }
+    if sub.keys.p256dh.len() > 256 || sub.keys.auth.len() > 128 {
+        return error(StatusCode::BAD_REQUEST, "invalid_keys", "The browser's push keys are invalid.");
+    }
+    let store = state.engine.store();
+    let mut name = device_name(form.name.as_deref());
+    // A renewed subscription replaces the old one and keeps its name.
+    if let Some(old) = form.old_endpoint.as_deref().map(str::trim).filter(|o| !o.is_empty() && *o != endpoint) {
+        let mine = match store.list_push_subscriptions(Some(&session.person)).await {
+            Ok(list) => list.into_iter().find(|s| s.endpoint == old),
+            Err(e) => return store_failed(&e),
+        };
+        if let Some(prev) = mine {
+            name = name.or(prev.label);
+            if let Err(e) = store.delete_push_subscription(old).await {
+                return store_failed(&e);
+            }
+        }
+    }
+    let sub = PushSubscription {
+        id: uuid::Uuid::new_v4().to_string(),
+        person: session.person.clone(),
+        endpoint: endpoint.to_owned(),
+        p256dh: sub.keys.p256dh.trim().to_owned(),
+        auth: sub.keys.auth.trim().to_owned(),
+        label: name,
+        created_at: now,
+        last_success_at: None,
+        last_error: None,
+    };
+    match store.save_push_subscription(&sub).await {
+        Ok(id) => {
+            info!(person = %session.person, "push subscription saved");
+            Json(device_view(PushSubscription { id, ..sub })).into_response()
+        }
+        Err(e) => store_failed(&e),
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct RenameForm {
+    #[serde(default)]
+    name: Option<String>,
+}
+
+async fn rename_device(
+    State(state): State<AppState>,
+    ctx: Ctx,
+    Path(id): Path<String>,
+    Form(form): Form<RenameForm>,
+) -> Response {
+    let session = match acting(&state, &ctx, Timestamp::now()).await {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    let name = device_name(form.name.as_deref());
+    match state.engine.store().rename_push_subscription(&session.person, &id, name.as_deref()).await {
+        Ok(true) => ok(),
+        Ok(false) => no_device(),
+        Err(e) => store_failed(&e),
+    }
+}
+
+async fn test_device(State(state): State<AppState>, ctx: Ctx, Path(id): Path<String>) -> Response {
+    let session = match acting(&state, &ctx, Timestamp::now()).await {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    let Some(push) = state.push.as_ref() else {
+        return push_disabled();
+    };
+    let sub = match state.engine.store().list_push_subscriptions(Some(&session.person)).await {
+        Ok(list) => list.into_iter().find(|s| s.id == id),
+        Err(e) => return store_failed(&e),
+    };
+    let Some(sub) = sub else {
+        return no_device();
+    };
+    let web_url = format!("{}/devices", state.settings.public_origin);
+    match push.test(&sub, &web_url).await {
+        Ok(()) => ok(),
+        Err(message) => error(StatusCode::BAD_GATEWAY, "push_failed", message),
+    }
+}
+
+async fn delete_device(State(state): State<AppState>, ctx: Ctx, Path(id): Path<String>) -> Response {
+    let session = match acting(&state, &ctx, Timestamp::now()).await {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    match state.engine.store().delete_push_subscription_for_person(&session.person, &id).await {
+        Ok(true) => ok(),
+        Ok(false) => no_device(),
+        Err(e) => store_failed(&e),
+    }
 }
 
 // ------------------------------------------------------------------ notices
