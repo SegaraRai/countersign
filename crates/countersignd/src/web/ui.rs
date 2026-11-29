@@ -293,6 +293,10 @@ struct ApprovalPage {
     /// Until when approving works without signing in again.
     fresh_until: Option<Timestamp>,
     cannot_decide: Option<String>,
+    /// For the sidebar: when it was asked, under which policy, and who may decide.
+    created_at: Timestamp,
+    policy: String,
+    approvers: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -549,6 +553,9 @@ fn approval_page(state: &AppState, session: &Session, r: &Request, now: Timestam
         approve_needs_reauth: assurance < r.requirements.min_assurance,
         fresh_until: (assurance == Assurance::FreshAuth).then(|| session.fresh_until(window)).flatten(),
         cannot_decide,
+        created_at: r.created_at,
+        policy: r.requirements.policy.to_string(),
+        approvers: r.requirements.approvers.iter().map(ToString::to_string).collect(),
         p,
     }
 }

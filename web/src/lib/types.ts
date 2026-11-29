@@ -110,6 +110,10 @@ export interface ApprovalPage {
   approve_needs_reauth: boolean;
   fresh_until: string | null;
   cannot_decide: string | null;
+  created_at: string;
+  policy: string;
+  /** Who may decide: `person:…` and `group:…` selectors. */
+  approvers: string[];
 }
 
 export interface OptionView {

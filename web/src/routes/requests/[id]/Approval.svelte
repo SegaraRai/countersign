@@ -34,6 +34,10 @@
 
   const deciding = new Submission();
   const revoking = new Submission();
+
+  const row = style("grid grid-cols-[5.5rem_1fr] items-baseline gap-3");
+  const dt = style("text-muted text-xs font-medium");
+  const dd = style("min-w-0 text-foreground text-sm wrap-break-word");
 </script>
 
 <div {...style("grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start")}>
@@ -73,12 +77,6 @@
           <Details items={rows} />
         {/if}
 
-        {#if p.status.needs}
-          <p {...style("text-muted text-xs")}>
-            Needs <span {...style("text-foreground-secondary font-medium")}>{p.status.needs}</span>.
-          </p>
-        {/if}
-
         {#each p.notes ?? [] as note, i (i)}
           <Banner tone="info">{note}</Banner>
         {/each}
@@ -106,50 +104,6 @@
         {/if}
       </div>
     </article>
-
-    {#if decisions.length > 0}
-      <Card title="Decisions">
-        <ol {...style("flex flex-col gap-4")}>
-          {#each decisions as d, i (i)}
-            <li {...style("flex gap-3")}>
-              <span
-                aria-hidden="true"
-                data-approved={d.approved}
-                {...style("flex size-7 shrink-0 items-center justify-center rounded-full", {
-                  "data-[approved=true]:": "text-good bg-good-soft",
-                  "data-[approved=false]:": "text-bad bg-bad-soft",
-                })}
-              >
-                <span
-                  data-approved={d.approved}
-                  {...style("icon-sm", {
-                    "data-[approved=true]:": "icon-lucide--check",
-                    "data-[approved=false]:": "icon-lucide--x",
-                  })}
-                ></span>
-              </span>
-              <div {...style("min-w-0 flex-1")}>
-                <p {...style("text-foreground text-sm")}>
-                  <span {...style("font-medium")}>{d.who}</span>
-                  {d.approved ? "approved" : "denied"}
-                  <span {...style("text-muted")}>via {d.via} · {d.assurance}</span>
-                </p>
-                <p {...style("text-muted text-xs")}><Time at={d.at} /></p>
-                {#if d.comment}
-                  <p
-                    {...style(
-                      "mt-1.5 px-3 py-2 text-foreground-secondary text-sm bg-surface-subtle rounded-control border border-border",
-                    )}
-                  >
-                    {d.comment}
-                  </p>
-                {/if}
-              </div>
-            </li>
-          {/each}
-        </ol>
-      </Card>
-    {/if}
 
     {#if uses.length > 0}
       <Card title="Approved under this window" description="Later requests this approval covered.">
@@ -262,5 +216,83 @@
         <p {...style("leading-relaxed")}>{item.cannot_decide}</p>
       </section>
     {/if}
+
+    {#if decisions.length > 0}
+      <Card title="Decisions">
+        <ol {...style("flex flex-col gap-4")}>
+          {#each decisions as d, i (i)}
+            <li {...style("flex gap-3")}>
+              <span
+                aria-hidden="true"
+                data-approved={d.approved}
+                {...style("flex size-7 shrink-0 items-center justify-center rounded-full", {
+                  "data-[approved=true]:": "text-good bg-good-soft",
+                  "data-[approved=false]:": "text-bad bg-bad-soft",
+                })}
+              >
+                <span
+                  data-approved={d.approved}
+                  {...style("icon-sm", {
+                    "data-[approved=true]:": "icon-lucide--check",
+                    "data-[approved=false]:": "icon-lucide--x",
+                  })}
+                ></span>
+              </span>
+              <div {...style("min-w-0 flex-1")}>
+                <p {...style("text-foreground text-sm")}>
+                  <span {...style("font-semibold")}>{d.who}</span>
+                  {d.approved ? "approved" : "denied"}
+                </p>
+                <p {...style("mt-0.5 text-muted text-xs")}>
+                  <Time at={d.at} mode="short" /> · via {d.via} · {d.assurance}
+                </p>
+                {#if d.comment}
+                  <p
+                    {...style(
+                      "mt-2 pl-3 text-foreground-secondary text-sm leading-relaxed border-border-strong border-l-2",
+                    )}
+                  >
+                    {d.comment}
+                  </p>
+                {/if}
+              </div>
+            </li>
+          {/each}
+        </ol>
+      </Card>
+    {/if}
+
+    <Card title="Request">
+      <dl {...style("flex flex-col gap-3")}>
+        {#if p.status.needs}
+          <div {...style(row)}>
+            <dt {...style(dt)}>Requires</dt>
+            <dd {...style(dd)}>{p.status.needs}</dd>
+          </div>
+        {/if}
+        {#if item.approvers.length > 0}
+          <div {...style(row)}>
+            <dt {...style(dt)}>Approvers</dt>
+            <dd {...style("flex min-w-0 flex-wrap gap-1")}>
+              {#each item.approvers as a (a)}
+                <code
+                  {...style(
+                    "px-1.5 py-0.5 font-mono text-foreground text-xs bg-surface-subtle rounded border border-border/70",
+                  )}>{a}</code
+                >
+              {/each}
+            </dd>
+          </div>
+        {/if}
+        <div {...style(row)}>
+          <dt {...style(dt)}>Policy</dt>
+          <dd {...style(dd)}><code {...style("font-mono text-xs")}>{item.policy}</code></dd>
+        </div>
+        <div {...style(row)}>
+          <dt {...style(dt)}>Requested</dt>
+          <dd {...style(dd)}><Time at={item.created_at} /></dd>
+        </div>
+      </dl>
+    </Card>
   </aside>
 </div>
